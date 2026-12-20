@@ -3,3 +3,19 @@ build/
 ~/
 android/build/
 .DS_Store
+export/
+*.tmp
+.idea/workspace.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+.idea/**/dataSources*
+.idea/projectSettingsUpdater.xml
+.idea/doctool/
+# Secrets and signing files must never be committed.
+*.p8
+*.p12
+*.keystore
+*.jks
+*.mobileprovision
+*.pem
+.env
