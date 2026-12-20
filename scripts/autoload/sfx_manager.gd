@@ -14,7 +14,19 @@ func _ready() -> void:
 		add_child(p)
 		_pool.append(p)
 
+func cleanup() -> void:
+	for p: AudioStreamPlayer in _pool:
+		p.stop()
+		p.stream = null
+		p.queue_free()
+	_pool.clear()
+
 func _get_player() -> AudioStreamPlayer:
+	if _pool.is_empty():
+		var new_player: AudioStreamPlayer = AudioStreamPlayer.new()
+		new_player.bus = "Master"
+		add_child(new_player)
+		_pool.append(new_player)
 	# 空いてるプレイヤーを探す、なければ一番古いのを上書き
 	for p: AudioStreamPlayer in _pool:
 		if not p.playing:

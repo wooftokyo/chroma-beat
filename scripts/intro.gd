@@ -1,5 +1,7 @@
 extends Node2D
 
+const InputUtil = preload("res://scripts/input_util.gd")
+
 var scroll_y: float = DrawUtil.vh
 var scroll_speed: float = 60.0
 var skip_timer: float = 0.5
@@ -68,9 +70,12 @@ func _draw() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if skip_timer > 0:
 		return
-	if event is InputEventMouseButton:
+	if InputUtil.is_confirm(event) or InputUtil.is_back(event):
+		SfxManager.play_button()
+		_start_game()
+	elif event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.pressed:
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			SfxManager.play_button()
 			_start_game()
 

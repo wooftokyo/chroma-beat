@@ -40,6 +40,8 @@ func _draw() -> void:
 	draw_rect(Rect2(20, 20, 2, 45), Color(0.5, 0.5, 1.0))
 	draw_rect(Rect2(138, 20, 2, 45), Color(0.5, 0.5, 1.0))
 	_draw_text(tr("BACK"), 80.0, 32.0, 2.5, Color(0.7, 0.7, 1.0))
+	if stage_select.focus_index == 0:
+		_draw_focus_border(Rect2(20, 20, 120, 45))
 
 	# HANGAR button
 	draw_rect(Rect2(560, 20, 140, 45), Color(0.1, 0.1, 0.15))
@@ -48,6 +50,8 @@ func _draw() -> void:
 	draw_rect(Rect2(560, 20, 2, 45), Color(1.0, 0.8, 0.3))
 	draw_rect(Rect2(698, 20, 2, 45), Color(1.0, 0.8, 0.3))
 	_draw_text(tr("HANGAR"), 630.0, 32.0, 2.5, Color(1.0, 0.9, 0.4))
+	if stage_select.focus_index == 1:
+		_draw_focus_border(Rect2(560, 20, 140, 45))
 
 	# Title
 	_draw_text(tr("SELECT_STAGE"), 360.0, 100.0, 5.0, Color.WHITE)
@@ -100,7 +104,9 @@ func _draw() -> void:
 			if prev_stage_idx >= 0 and prev_stage_idx < GameData.STAGE_CLEAR_SCORES.size():
 				var need: int = GameData.STAGE_CLEAR_SCORES[prev_stage_idx]
 				_draw_text(tr("STAGE") % (si) + " " + str(need) + " " + tr("PTS"), bx + btn_w / 2.0, by + 65.0, 1.5, Color(0.25, 0.25, 0.25))
-			_draw_text("LOCKED", bx + btn_w / 2.0, by + 85.0, 2.0, Color(0.2, 0.2, 0.2))
+			_draw_text(tr("LOCKED"), bx + btn_w / 2.0, by + 85.0, 2.0, Color(0.2, 0.2, 0.2))
+		if stage_select.focus_index == si + 2:
+			_draw_focus_border(Rect2(bx, by, btn_w, btn_h))
 
 	# CHROMA VOID (hidden stage 11)
 	if GameData.chroma_void_unlocked:
@@ -119,6 +125,16 @@ func _draw() -> void:
 		# Rainbow glow bar
 		draw_rect(Rect2(void_x, void_y, 6, void_h), void_color)
 		draw_rect(Rect2(void_x + void_w - 6, void_y, 6, void_h), void_color)
-		_draw_text("STAGE 11", void_x + void_w / 2.0, void_y + 15.0, 4.0, void_color)
+		if stage_select.focus_index == 12:
+			_draw_focus_border(Rect2(void_x, void_y, void_w, void_h))
+		_draw_text(tr("STAGE") % 11, void_x + void_w / 2.0, void_y + 15.0, 4.0, void_color)
 		_draw_text(tr("STAGE_11"), void_x + void_w / 2.0, void_y + 55.0, 2.5, Color(0.7, 0.7, 0.7))
 		_draw_text(tr("PLAY"), void_x + void_w / 2.0, void_y + 78.0, 2.0, Color(0.5, 1.0, 0.5))
+	_draw_text(tr("STAGE_SELECT_KEY_HINT"), 360.0, 1190.0, 1.5, Color(0.45, 0.45, 0.55))
+
+func _draw_focus_border(rect: Rect2) -> void:
+	var color: Color = Color(0.4, 0.9, 1.0, 0.9)
+	draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, 3), color)
+	draw_rect(Rect2(rect.position.x, rect.position.y + rect.size.y - 3, rect.size.x, 3), color)
+	draw_rect(Rect2(rect.position.x, rect.position.y, 3, rect.size.y), color)
+	draw_rect(Rect2(rect.position.x + rect.size.x - 3, rect.position.y, 3, rect.size.y), color)

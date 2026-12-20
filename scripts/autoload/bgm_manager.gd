@@ -13,13 +13,16 @@ var _current_path: String = ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_create_player()
+
+func _create_player() -> void:
 	_player = AudioStreamPlayer.new()
 	_player.bus = "Master"
 	_player.finished.connect(_on_bgm_finished)
 	add_child(_player)
 
 func _on_bgm_finished() -> void:
-	if not _fading and _current_path != "":
+	if is_instance_valid(_player) and not _fading and _current_path != "":
 		_player.play()
 
 func _get_bgm_db() -> float:
@@ -28,10 +31,12 @@ func _get_bgm_db() -> float:
 	return _base_volume_db + linear_to_db(GameData.bgm_volume)
 
 func apply_volume() -> void:
-	if _player.playing and not _fading:
+	if is_instance_valid(_player) and _player.playing and not _fading:
 		_player.volume_db = _get_bgm_db()
 
 func _play_bgm(path: String) -> void:
+	if not is_instance_valid(_player):
+		_create_player()
 	# 同じBGMが再生中ならスキップ
 	if _current_path == path and _player.playing:
 		return
@@ -57,20 +62,32 @@ func play_boss_bgm() -> void:
 	_play_bgm("res://assets/audio/final_wave.mp3")
 
 func stop_bgm() -> void:
-	_player.stop()
+	if is_instance_valid(_player):
+		_player.stop()
 	_fading = false
 	_current_path = ""
 
+func stop() -> void:
+	stop_bgm()
+
+func cleanup() -> void:
+	stop_bgm()
+	if not is_instance_valid(_player):
+		return
+	_player.stream = null
+	_player.queue_free()
+	_player = null
+
 func pause() -> void:
-	if _player.playing:
+	if is_instance_valid(_player) and _player.playing:
 		_player.stream_paused = true
 
 func resume() -> void:
-	if _player.stream_paused:
+	if is_instance_valid(_player) and _player.stream_paused:
 		_player.stream_paused = false
 
 func _process(delta: float) -> void:
-	if not _player.playing:
+	if not is_instance_valid(_player) or not _player.playing:
 		return
 	var pos: float = _player.get_playback_position()
 	var fade_start: float = _song_length - _fade_duration

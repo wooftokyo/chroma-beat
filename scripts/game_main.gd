@@ -29,8 +29,12 @@ var shield_cooldown: float = 0.0
 var auto_play: bool = false
 var _autotest_elapsed: float = 0.0
 var _autotest_finished: bool = false
+var selected_levelup_index: int = 0
+var end_menu_focus_quit: bool = false
+var _stick_nav_cooldown: float = 0.0
 var _nuke_kill_queue: Array[Node2D] = []
 var _nuke_kill_delay: float = 0.0
+const InputUtil = preload("res://scripts/input_util.gd")
 
 # Level-up system
 var paused_for_levelup: bool = false
@@ -77,7 +81,10 @@ func _ready() -> void:
 	BgmManager.play_stage_bgm()
 
 func _process(delta: float) -> void:
+	if _autotest_finished:
+		return
 	grid_scroll += delta * 80.0
+	_stick_nav_cooldown = maxf(0.0, _stick_nav_cooldown - delta)
 	if GameData.autotest:
 		_autotest_elapsed += delta
 		if paused_for_levelup:
@@ -184,6 +191,7 @@ func _process(delta: float) -> void:
 
 	if GameData.hp <= 0 and not game_over:
 		game_over = true
+		end_menu_focus_quit = false
 		BgmManager.stop_bgm()
 		SfxManager.play_game_over()
 		get_tree().paused = true
@@ -1234,6 +1242,54 @@ func _draw_perspective_grid(gx: float) -> void:
 		draw_line(Vector2(vanish_x, horizon_y), Vector2(bottom_x, DrawUtil.vh), Color(1, 1, 1, 0.08), 1.0)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if paused_for_levelup and not event is InputEventMouseButton:
+		if event is InputEventKey:
+			var key: InputEventKey = event as InputEventKey
+			var keycode: int = key.keycode if key.keycode != KEY_NONE else key.physical_keycode
+			if key.pressed and not key.echo and keycode in [KEY_1, KEY_2, KEY_3]:
+				var choice_index: int = 0
+				match keycode:
+					KEY_1:
+						choice_index = 0
+					KEY_2:
+						choice_index = 1
+					KEY_3:
+						choice_index = 2
+				selected_levelup_index = choice_index
+				_select_levelup_choice(choice_index)
+				get_viewport().set_input_as_handled()
+				return
+		var levelup_direction: Vector2i = InputUtil.direction(event)
+		if event is InputEventJoypadMotion and levelup_direction != Vector2i.ZERO:
+			if _stick_nav_cooldown > 0.0:
+				return
+			_stick_nav_cooldown = 0.15
+		if levelup_direction.x < 0:
+			selected_levelup_index = maxi(0, selected_levelup_index - 1)
+		elif levelup_direction.x > 0:
+			selected_levelup_index = mini(levelup_choices.size() - 1, selected_levelup_index + 1)
+		elif levelup_direction.y > 0 and not levelup_shuffled:
+			selected_levelup_index = -1
+		elif levelup_direction.y < 0:
+			selected_levelup_index = clampi(selected_levelup_index, 0, maxi(levelup_choices.size() - 1, 0))
+		elif InputUtil.is_confirm(event):
+			if selected_levelup_index == -1 and not levelup_shuffled:
+				SfxManager.play_button()
+				levelup_shuffled = true
+				_reshuffle_levelup_choices()
+				selected_levelup_index = 0
+			else:
+				_select_levelup_choice(selected_levelup_index)
+		get_viewport().set_input_as_handled()
+		return
+	if stage_cleared and not event is InputEventMouseButton:
+		_handle_end_menu_input(event, false)
+		get_viewport().set_input_as_handled()
+		return
+	if game_over and not event is InputEventMouseButton:
+		_handle_end_menu_input(event, true)
+		get_viewport().set_input_as_handled()
+		return
 	if paused_for_levelup and event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.pressed:
@@ -1255,16 +1311,13 @@ func _unhandled_input(event: InputEvent) -> void:
 					SfxManager.play_button()
 					levelup_shuffled = true
 					_reshuffle_levelup_choices()
+					selected_levelup_index = 0
 					get_viewport().set_input_as_handled()
 					return
 			for ci: int in card_count:
 				var cx: float = start_x + float(ci) * (card_w + gap)
 				if mb.position.x >= cx and mb.position.x <= cx + card_w and mb.position.y >= card_y and mb.position.y <= card_y + card_h:
-					SfxManager.play_button()
-					_apply_skill(levelup_choices[ci])
-					paused_for_levelup = false
-					get_tree().paused = false
-					levelup_choices = []
+					_select_levelup_choice(ci)
 					break
 			get_viewport().set_input_as_handled()
 			return
@@ -1282,9 +1335,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			# QUIT ボタン
 			if mb_sc.position.x >= 160 and mb_sc.position.x <= 560 and mb_sc.position.y >= 680 and mb_sc.position.y <= 740:
 				SfxManager.play_back()
-				BgmManager.stop()
-				get_tree().paused = false
-				get_tree().change_scene_to_file("res://scenes/title.tscn")
+				_quit_to_title()
 				return
 		get_viewport().set_input_as_handled()
 		return
@@ -1301,10 +1352,48 @@ func _unhandled_input(event: InputEvent) -> void:
 			# QUIT ボタン
 			if mb.position.x >= 110 and mb.position.x <= 610 and mb.position.y >= 700 and mb.position.y <= 790:
 				SfxManager.play_back()
-				BgmManager.stop()
-				get_tree().paused = false
-				get_tree().change_scene_to_file("res://scenes/title.tscn")
+				_quit_to_title()
 				return
+
+func _handle_end_menu_input(event: InputEvent, is_game_over: bool) -> void:
+	if is_game_over and ui_node.continue_used:
+		end_menu_focus_quit = true
+	var direction: Vector2i = InputUtil.direction(event)
+	if event is InputEventJoypadMotion and direction != Vector2i.ZERO:
+		if _stick_nav_cooldown > 0.0:
+			return
+		_stick_nav_cooldown = 0.15
+	if direction.y != 0:
+		if not is_game_over or not ui_node.continue_used:
+			end_menu_focus_quit = direction.y > 0
+	elif InputUtil.is_confirm(event):
+		if end_menu_focus_quit or (is_game_over and ui_node.continue_used):
+			SfxManager.play_back()
+			_quit_to_title()
+		elif is_game_over:
+			SfxManager.play_button()
+			ui_node.continue_used = true
+			_continue_game()
+		else:
+			SfxManager.play_button()
+			stage_cleared = false
+			get_tree().paused = false
+			stage_manager.is_running = true
+			BgmManager.play_stage_bgm()
+
+func _select_levelup_choice(index: int) -> void:
+	if index < 0 or index >= levelup_choices.size():
+		return
+	SfxManager.play_button()
+	_apply_skill(levelup_choices[index])
+	paused_for_levelup = false
+	get_tree().paused = false
+	levelup_choices = []
+
+func _quit_to_title() -> void:
+	BgmManager.stop_bgm()
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
 
 # === Stage Manager callbacks ===
 
@@ -1748,6 +1837,7 @@ func _reshuffle_levelup_choices() -> void:
 func _show_levelup_choices() -> void:
 	SfxManager.play_levelup()
 	paused_for_levelup = true
+	selected_levelup_index = 0
 	levelup_shuffled = false
 	get_tree().paused = true
 	levelup_choices = []
@@ -1850,11 +1940,19 @@ func _autotest_finish(outcome: String) -> void:
 	if _autotest_finished:
 		return
 	_autotest_finished = true
+	get_tree().paused = true
+	stage_manager.stop()
+	player.set_process(false)
+	player.set_physics_process(false)
 	var continue_prompt: bool = game_over or stage_cleared
 	print("AUTOTEST PROMPTS continue=%s ad=false" % str(continue_prompt))
 	print("AUTOTEST RESULT score=%d hp=%d level=%d wave=%d outcome=%s" % [GameData.score, GameData.hp, GameData.level, stage_manager.wave_number, outcome])
 	print("AUTOTEST SKILLS points=%d shot_spread=%d guard_orbs=%d homing=%d exp_up=%d speed_up=%d magnet=%d regen=%d piercing=%d laser=%d bomb=%d shield=%d luck=%d slow=%d" % [GameData.total_skill_points(), GameData.skill_shot_spread, GameData.skill_guard_orbs, GameData.skill_homing, GameData.skill_exp_up, GameData.skill_speed_up, GameData.skill_magnet, GameData.skill_regen, GameData.skill_piercing, GameData.skill_laser, GameData.skill_bomb, GameData.skill_shield, GameData.skill_luck, GameData.skill_slow])
 	print("AUTOTEST DONE")
+	BgmManager.cleanup()
+	SfxManager.cleanup()
+	for _frame: int in 60:
+		await get_tree().process_frame
 	get_tree().quit()
 
 func _on_boss_defeated(pos: Vector2) -> void:
@@ -2087,6 +2185,7 @@ func _continue_game() -> void:
 	get_tree().paused = false
 	GameData.hp = GameData.max_hp
 	game_over = false
+	end_menu_focus_quit = false
 	damage_invincible = 3.0
 	# 敵弾を全消去
 	for eb: Node2D in enemy_bullets:
@@ -2107,6 +2206,7 @@ func _final_stage_clear() -> void:
 	if stage_cleared or game_over:
 		return
 	stage_cleared = true
+	end_menu_focus_quit = false
 	_stage_clear_shown = true
 	# ステージ11をアンロック（全クリフラグとして使用）
 	var already_unlocked: bool = false
@@ -2133,6 +2233,7 @@ func _check_stage_clear() -> void:
 	var clear_score: int = GameData.STAGE_CLEAR_SCORES[stage_idx]
 	if GameData.score >= clear_score:
 		stage_cleared = true
+		end_menu_focus_quit = false
 		_stage_clear_shown = true
 		# 次のステージを解放
 		var next_stage: int = GameData.stage + 1

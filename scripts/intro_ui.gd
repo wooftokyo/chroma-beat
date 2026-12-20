@@ -39,4 +39,5 @@ func _draw() -> void:
 		draw_string(DrawUtil.font, Vector2(60, y), line, HORIZONTAL_ALIGNMENT_CENTER, 600, fs, color)
 
 	# SKIP text
-	draw_string(DrawUtil.font, Vector2(620, 1250), "TAP TO SKIP", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.3, 0.3, 0.3))
+	var hint: String = tr("INTRO_SKIP_HINT")
+	draw_string(DrawUtil.font, Vector2(360 - DrawUtil.font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x / 2.0, 1250), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.3, 0.3, 0.3))

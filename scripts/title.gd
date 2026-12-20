@@ -8,10 +8,13 @@ var show_skills: bool = false
 var skill_scroll: float = 0.0
 var emblem_tapped: bool = false
 var emblem_effect_timer: float = 0.0
+var focus_index: int = 0
+var _stick_nav_cooldown: float = 0.0
 var ui_canvas: CanvasLayer = null
 var ui_node: Node2D = null
 var logo_texture: Texture2D = null
 var logo_glow_texture: Texture2D = null
+const InputUtil = preload("res://scripts/input_util.gd")
 
 func _ready() -> void:
 	BgmManager.play_title_bgm()
@@ -27,6 +30,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	time += delta
+	_stick_nav_cooldown = maxf(0.0, _stick_nav_cooldown - delta)
 	grid_scroll += delta * 60.0
 	blink_timer += delta
 	if blink_timer > 0.6:
@@ -232,6 +236,45 @@ func _load_logo() -> void:
 		logo_glow_texture = glow_tex
 
 func _unhandled_input(event: InputEvent) -> void:
+	if show_skills:
+		if InputUtil.is_back(event) or InputUtil.is_confirm(event):
+			SfxManager.play_back()
+			show_skills = false
+			get_viewport().set_input_as_handled()
+			return
+		var scroll_direction: Vector2i = InputUtil.direction(event)
+		if event is InputEventJoypadMotion and scroll_direction != Vector2i.ZERO:
+			if _stick_nav_cooldown > 0.0:
+				return
+			_stick_nav_cooldown = 0.18
+		if scroll_direction.y != 0:
+			skill_scroll = clampf(skill_scroll + float(scroll_direction.y) * 60.0, 0.0, 800.0)
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventMouseButton:
+			var wheel: InputEventMouseButton = event as InputEventMouseButton
+			if wheel.pressed and wheel.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+				var scroll_sign: float = -1.0 if wheel.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0
+				skill_scroll = clampf(skill_scroll + scroll_sign * 60.0, 0.0, 800.0)
+				get_viewport().set_input_as_handled()
+				return
+	if not show_skills:
+		var direction: Vector2i = InputUtil.direction(event)
+		if event is InputEventJoypadMotion and direction != Vector2i.ZERO:
+			if _stick_nav_cooldown > 0.0:
+				return
+			_stick_nav_cooldown = 0.18
+		if direction != Vector2i.ZERO or InputUtil.is_tab(event):
+			var options: Array[String] = _get_menu_options()
+			if options.size() > 0:
+				var step: int = 1 if direction.x >= 0 and direction.y >= 0 else -1
+				focus_index = posmod(focus_index + step, options.size())
+				get_viewport().set_input_as_handled()
+			return
+		if InputUtil.is_confirm(event):
+			_activate_menu_option()
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.pressed:
@@ -280,3 +323,39 @@ func _unhandled_input(event: InputEvent) -> void:
 		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 			skill_scroll -= mm.relative.y
 			skill_scroll = clampf(skill_scroll, 0.0, 800.0)
+
+func _get_menu_options() -> Array[String]:
+	var options: Array[String] = ["start", "skills", "settings"]
+	if GameData.is_all_stages_cleared() and not GameData.chroma_void_unlocked:
+		options.append("emblem")
+	if GameData.chroma_void_cleared:
+		options.append("rainbow")
+	return options
+
+func _activate_menu_option() -> void:
+	var options: Array[String] = _get_menu_options()
+	if options.is_empty():
+		return
+	focus_index = clampi(focus_index, 0, options.size() - 1)
+	match options[focus_index]:
+		"start":
+			SfxManager.play_button()
+			if GameData.intro_seen:
+				get_tree().change_scene_to_file("res://scenes/stage_select.tscn")
+			else:
+				get_tree().change_scene_to_file("res://scenes/intro.tscn")
+		"skills":
+			SfxManager.play_button()
+			show_skills = true
+			skill_scroll = 0.0
+		"settings":
+			SfxManager.play_button()
+			get_tree().change_scene_to_file("res://scenes/settings.tscn")
+		"emblem":
+			SfxManager.play_button()
+			emblem_tapped = true
+			emblem_effect_timer = 1.5
+		"rainbow":
+			SfxManager.play_button()
+			GameData.rainbow_mode = not GameData.rainbow_mode
+			GameData.save_data()

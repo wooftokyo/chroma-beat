@@ -43,9 +43,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	# ぷにこん方式: タッチのドラッグ量をそのままプレイヤー位置に反映
-	if is_touching:
+	if is_touching and not auto_play:
 		var drag: Vector2 = touch_current - touch_start
 		position = player_start + drag
+	elif not auto_play:
+		position += _get_movement_input() * speed * delta
 
 	position.x = clampf(position.x, 20, DrawUtil.vw - 20.0)
 	position.y = clampf(position.y, 100, DrawUtil.vh - 20.0)
@@ -229,16 +231,43 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.pressed:
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			is_touching = true
 			touch_start = mb.position
 			touch_current = mb.position
 			player_start = position
-		else:
+		elif mb.button_index == MOUSE_BUTTON_LEFT:
 			is_touching = false
 	elif event is InputEventMouseMotion and is_touching:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
 		touch_current = mm.position
+
+func _get_movement_input() -> Vector2:
+	var direction: Vector2 = Vector2.ZERO
+	if Input.is_action_pressed("ui_left") or Input.is_key_pressed(KEY_A):
+		direction.x -= 1.0
+	if Input.is_action_pressed("ui_right") or Input.is_key_pressed(KEY_D):
+		direction.x += 1.0
+	if Input.is_action_pressed("ui_up") or Input.is_key_pressed(KEY_W):
+		direction.y -= 1.0
+	if Input.is_action_pressed("ui_down") or Input.is_key_pressed(KEY_S):
+		direction.y += 1.0
+	for joypad: int in Input.get_connected_joypads():
+		var axis: Vector2 = Vector2(Input.get_joy_axis(joypad, JOY_AXIS_LEFT_X), Input.get_joy_axis(joypad, JOY_AXIS_LEFT_Y))
+		if absf(axis.x) < 0.2:
+			axis.x = 0.0
+		if absf(axis.y) < 0.2:
+			axis.y = 0.0
+		direction += axis
+		if Input.is_joy_button_pressed(joypad, JOY_BUTTON_DPAD_LEFT):
+			direction.x -= 1.0
+		if Input.is_joy_button_pressed(joypad, JOY_BUTTON_DPAD_RIGHT):
+			direction.x += 1.0
+		if Input.is_joy_button_pressed(joypad, JOY_BUTTON_DPAD_UP):
+			direction.y -= 1.0
+		if Input.is_joy_button_pressed(joypad, JOY_BUTTON_DPAD_DOWN):
+			direction.y += 1.0
+	return direction.normalized() if direction.length_squared() > 1.0 else direction
 
 func _get_ship_art(ship_id: int) -> Array[Array]:
 	match ship_id:

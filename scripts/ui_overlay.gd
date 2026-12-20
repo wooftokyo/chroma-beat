@@ -3,6 +3,9 @@ extends Node2D
 var game: Node2D = null
 var continue_used: bool = false
 var _settings_node: Node2D = null
+var _pause_focus_index: int = 0
+var _stick_nav_cooldown: float = 0.0
+const InputUtil = preload("res://scripts/input_util.gd")
 
 func _draw_text(text: String, cx: float, y: float, pixel_size: float, color: Color) -> void:
 	var fs: int = DrawUtil.pixel_to_font_size(pixel_size)
@@ -17,7 +20,8 @@ func _draw_text_left(text: String, x: float, y: float, pixel_size: float, color:
 
 const DEBUG: bool = false
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_stick_nav_cooldown = maxf(0.0, _stick_nav_cooldown - delta)
 	queue_redraw()
 
 func _draw() -> void:
@@ -108,6 +112,11 @@ func _draw() -> void:
 		draw_rect(Rect2(sc_cx, sq_y, 2, sc_h), Color(0.6, 0.3, 0.3))
 		draw_rect(Rect2(sc_cx + sc_w - 2, sq_y, 2, sc_h), Color(0.6, 0.3, 0.3))
 		_draw_text(tr("QUIT"), sc_cx + sc_w / 2.0, sq_y + 16.0, 3.5, Color(0.6, 0.3, 0.3))
+		if game.end_menu_focus_quit:
+			_draw_focus_border(Rect2(sc_cx, sq_y, sc_w, sc_h))
+		else:
+			_draw_focus_border(Rect2(sc_cx, sc_cy, sc_w, sc_h))
+		_draw_text(tr("MENU_SELECT_HINT"), 360.0, 770.0, 1.5, Color(0.55, 0.55, 0.6))
 
 	# === Game Over ===
 	if game.game_over:
@@ -131,6 +140,8 @@ func _draw() -> void:
 			draw_rect(Rect2(cb_x + 28, cb_y + 28, 8, 34), Color(0.3, 1.0, 0.3))
 			draw_rect(Rect2(cb_x + 36, cb_y + 34, 8, 22), Color(0.3, 1.0, 0.3))
 			_draw_text(tr("CONTINUE"), cb_x + cb_w / 2.0 + 20.0, cb_y + 16.0, 4.0, Color(0.3, 1.0, 0.3))
+			if not game.end_menu_focus_quit:
+				_draw_focus_border(Rect2(cb_x, cb_y, cb_w, cb_h))
 
 		# QUIT button
 		var qb_x: float = 110.0
@@ -143,6 +154,9 @@ func _draw() -> void:
 		draw_rect(Rect2(qb_x, qb_y, 2, qb_h), Color(0.6, 0.3, 0.3))
 		draw_rect(Rect2(qb_x + qb_w - 2, qb_y, 2, qb_h), Color(0.6, 0.3, 0.3))
 		_draw_text(tr("QUIT"), qb_x + qb_w / 2.0, qb_y + 26.0, 4.0, Color(0.6, 0.3, 0.3))
+		if game.end_menu_focus_quit or continue_used:
+			_draw_focus_border(Rect2(qb_x, qb_y, qb_w, qb_h))
+		_draw_text(tr("MENU_SELECT_HINT"), 360.0, 810.0, 1.5, Color(0.55, 0.55, 0.6))
 
 	# XP bar
 	_draw_xp_bar(gx)
@@ -162,6 +176,7 @@ func _draw() -> void:
 	# AUTO button
 	if not game.game_over and not game.paused_for_levelup and not game.paused_menu:
 		_draw_auto_button()
+		_draw_text(tr("AUTO_KEY_HINT"), 120.0, 1230.0, 1.5, Color(0.45, 0.45, 0.45))
 
 	# Pause menu
 	if game.paused_menu:
@@ -230,69 +245,69 @@ func _draw_levelup_ui() -> void:
 			"shot_spread":
 				skill_name = tr("SKILL_SHOT")
 				skill_lv = GameData.skill_shot_spread
-				skill_desc = str(1 + skill_lv) + " TO " + str(2 + skill_lv)
+				skill_desc = tr("SKILL_RANGE_FMT") % [1 + skill_lv, 2 + skill_lv]
 				skill_info = tr("DESC_SHOT")
 			"guard_orbs":
 				skill_name = tr("SKILL_GUARD")
 				skill_lv = GameData.skill_guard_orbs
-				skill_desc = str(skill_lv) + " TO " + str(skill_lv + 1)
+				skill_desc = tr("SKILL_RANGE_FMT") % [skill_lv, skill_lv + 1]
 				skill_info = tr("DESC_GUARD")
 			"homing":
 				skill_name = tr("SKILL_HOMING")
 				skill_lv = GameData.skill_homing
-				skill_desc = "LV " + str(skill_lv + 1)
+				skill_desc = tr("SKILL_LEVEL_FMT") % (skill_lv + 1)
 				skill_info = tr("DESC_HOMING")
 			"exp_up":
 				skill_name = tr("SKILL_EXP_UP")
 				skill_lv = GameData.skill_exp_up
-				skill_desc = "XP X" + str(skill_lv + 2)
+				skill_desc = tr("SKILL_XP_FMT") % (skill_lv + 2)
 				skill_info = tr("DESC_EXP_UP")
 			"speed_up":
 				skill_name = tr("SKILL_SPEED")
 				skill_lv = GameData.skill_speed_up
-				skill_desc = "LV " + str(skill_lv + 1)
+				skill_desc = tr("SKILL_LEVEL_FMT") % (skill_lv + 1)
 				skill_info = tr("DESC_SPEED")
 			"magnet":
 				skill_name = tr("SKILL_MAGNET")
 				skill_lv = GameData.skill_magnet
-				skill_desc = "LV " + str(skill_lv + 1)
+				skill_desc = tr("SKILL_LEVEL_FMT") % (skill_lv + 1)
 				skill_info = tr("DESC_MAGNET")
 			"regen":
 				skill_name = tr("SKILL_REGEN")
 				skill_lv = GameData.skill_regen
-				skill_desc = "LV " + str(skill_lv + 1)
+				skill_desc = tr("SKILL_LEVEL_FMT") % (skill_lv + 1)
 				skill_info = tr("DESC_REGEN")
 			"piercing":
 				skill_name = tr("SKILL_PIERCE")
 				skill_lv = GameData.skill_piercing
-				skill_desc = "LV " + str(skill_lv + 1)
+				skill_desc = tr("SKILL_LEVEL_FMT") % (skill_lv + 1)
 				skill_info = tr("DESC_PIERCE")
 			"laser":
 				skill_name = tr("SKILL_LASER")
 				skill_lv = GameData.skill_laser
-				skill_desc = "LV " + str(skill_lv + 1)
+				skill_desc = tr("SKILL_LEVEL_FMT") % (skill_lv + 1)
 				skill_info = tr("DESC_LASER")
 			"bomb":
 				skill_name = tr("SKILL_BOMB")
 				skill_lv = GameData.skill_bomb
 				var cd: float = maxf(3.0, 10.0 - float(skill_lv + 1) * 2.0 + 2.0)
-				skill_desc = str(int(cd)) + "S CD"
+				skill_desc = tr("SKILL_COOLDOWN_FMT") % int(cd)
 				skill_info = tr("DESC_BOMB")
 			"shield":
 				skill_name = tr("SKILL_SHIELD")
 				skill_lv = GameData.skill_shield
 				var scd: float = maxf(5.0, 12.0 - float(skill_lv + 1) * 1.5)
-				skill_desc = str(int(scd)) + "S CD"
+				skill_desc = tr("SKILL_COOLDOWN_FMT") % int(scd)
 				skill_info = tr("DESC_SHIELD")
 			"luck":
 				skill_name = tr("SKILL_LUCK")
 				skill_lv = GameData.skill_luck
-				skill_desc = "DROP +" + str((skill_lv + 1) * 5) + "%"
+				skill_desc = tr("SKILL_DROP_FMT") % ((skill_lv + 1) * 5)
 				skill_info = tr("DESC_LUCK")
 			"slow":
 				skill_name = tr("SKILL_SLOW")
 				skill_lv = GameData.skill_slow
-				skill_desc = str(100 - (skill_lv + 1) * 6) + "% SPD"
+				skill_desc = tr("SKILL_SPEED_FMT") % (100 - (skill_lv + 1) * 6)
 				skill_info = tr("DESC_SLOW")
 
 		# Card BG
@@ -342,6 +357,8 @@ func _draw_levelup_ui() -> void:
 				_draw_card_icon_luck(cx + card_w / 2.0, card_y + 170.0)
 			"slow":
 				_draw_card_icon_slow(cx + card_w / 2.0, card_y + 170.0)
+		if game.selected_levelup_index == ci:
+			_draw_focus_border(Rect2(cx, card_y, card_w, card_h))
 
 	# Shuffle button
 	if not game.levelup_shuffled:
@@ -359,6 +376,9 @@ func _draw_levelup_ui() -> void:
 		draw_rect(Rect2(sx + 18, sy + 16, 6, 18), Color(0.7, 0.4, 1.0))
 		draw_rect(Rect2(sx + 24, sy + 20, 6, 10), Color(0.7, 0.4, 1.0))
 		_draw_text(tr("SHUFFLE"), sx + sw / 2.0 + 15.0, sy + 16.0, 2.5, Color(0.7, 0.4, 1.0))
+		if game.selected_levelup_index == -1:
+			_draw_focus_border(Rect2(sx, sy, sw, sh))
+		_draw_text(tr("LEVELUP_KEY_HINT"), 360.0, 810.0, 1.5, Color(0.55, 0.55, 0.6))
 
 func _draw_card_icon_shot(cx: float, cy: float) -> void:
 	for i: int in 3:
@@ -447,8 +467,41 @@ func _draw_card_icon_shield(cx: float, cy: float) -> void:
 	draw_rect(Rect2(cx - 2, cy - 2, 4, 4), Color(0.6, 0.9, 1.0))
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(_settings_node):
+		return
 	if game == null:
 		return
+	if game.paused_menu:
+		if InputUtil.is_pause(event) or InputUtil.is_back(event):
+			_close_pause_menu()
+			get_viewport().set_input_as_handled()
+			return
+		var menu_direction: Vector2i = InputUtil.direction(event)
+		if event is InputEventJoypadMotion and menu_direction != Vector2i.ZERO:
+			if _stick_nav_cooldown > 0.0:
+				return
+			_stick_nav_cooldown = 0.15
+		if menu_direction.y != 0:
+			_pause_focus_index = posmod(_pause_focus_index + menu_direction.y, 3)
+			get_viewport().set_input_as_handled()
+			return
+		if InputUtil.is_confirm(event):
+			_activate_pause_option()
+			get_viewport().set_input_as_handled()
+			return
+		return
+	if not game.game_over and not game.paused_for_levelup and not game.stage_cleared:
+		if InputUtil.is_pause(event):
+			game.paused_menu = true
+			_pause_focus_index = 0
+			get_tree().paused = true
+			get_viewport().set_input_as_handled()
+			return
+		if InputUtil.is_toggle_auto(event):
+			game.auto_play = not game.auto_play
+			SfxManager.play_button()
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.pressed:
@@ -474,15 +527,18 @@ func _input(event: InputEvent) -> void:
 			if game.paused_menu:
 				if mb.position.x >= 210 and mb.position.x <= 510:
 					if mb.position.y >= 580 and mb.position.y <= 630:
+						_pause_focus_index = 0
 						SfxManager.play_button()
 						game.paused_menu = false
 						get_tree().paused = false
 					elif mb.position.y >= 650 and mb.position.y <= 700:
+						_pause_focus_index = 1
 						SfxManager.play_button()
 						_open_settings_from_pause()
 					elif mb.position.y >= 720 and mb.position.y <= 770:
+						_pause_focus_index = 2
 						SfxManager.play_back()
-						BgmManager.stop()
+						_stop_bgm_before_quit()
 						game.paused_menu = false
 						get_tree().paused = false
 						get_tree().change_scene_to_file("res://scenes/title.tscn")
@@ -595,6 +651,42 @@ func _draw_pause_menu() -> void:
 	draw_rect(Rect2(210, 720, 2, 50), Color(1.0, 0.3, 0.3))
 	draw_rect(Rect2(508, 720, 2, 50), Color(1.0, 0.3, 0.3))
 	_draw_text(tr("QUIT"), 360.0, 732.0, 3.5, Color(1, 0.4, 0.4))
+	if _pause_focus_index == 0:
+		_draw_focus_border(Rect2(210, 580, 300, 50))
+	elif _pause_focus_index == 1:
+		_draw_focus_border(Rect2(210, 650, 300, 50))
+	else:
+		_draw_focus_border(Rect2(210, 720, 300, 50))
+	_draw_text(tr("PAUSE_KEY_HINT"), 360.0, 800.0, 1.5, Color(0.55, 0.55, 0.6))
+
+func _activate_pause_option() -> void:
+	match _pause_focus_index:
+		0:
+			SfxManager.play_button()
+			_close_pause_menu()
+		1:
+			SfxManager.play_button()
+			_open_settings_from_pause()
+		2:
+			SfxManager.play_back()
+			_stop_bgm_before_quit()
+			game.paused_menu = false
+			get_tree().paused = false
+			get_tree().change_scene_to_file("res://scenes/title.tscn")
+
+func _close_pause_menu() -> void:
+	game.paused_menu = false
+	get_tree().paused = false
+
+func _stop_bgm_before_quit() -> void:
+	BgmManager.stop_bgm()
+
+func _draw_focus_border(rect: Rect2) -> void:
+	var color: Color = Color(0.4, 0.9, 1.0, 0.9)
+	draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, 3), color)
+	draw_rect(Rect2(rect.position.x, rect.position.y + rect.size.y - 3, rect.size.x, 3), color)
+	draw_rect(Rect2(rect.position.x, rect.position.y, 3, rect.size.y), color)
+	draw_rect(Rect2(rect.position.x + rect.size.x - 3, rect.position.y, 3, rect.size.y), color)
 
 func _draw_owned_skills(base_y: float) -> void:
 	var skills: Array[Array] = []
@@ -605,7 +697,7 @@ func _draw_owned_skills(base_y: float) -> void:
 	if GameData.skill_homing > 0:
 		skills.append([tr("SKILL_HOMING"), GameData.skill_homing])
 	if GameData.skill_exp_up > 0:
-		skills.append(["EXP", GameData.skill_exp_up])
+		skills.append([tr("EXP"), GameData.skill_exp_up])
 	if GameData.skill_speed_up > 0:
 		skills.append([tr("SKILL_SPEED"), GameData.skill_speed_up])
 	if GameData.skill_magnet > 0:

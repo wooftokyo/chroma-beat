@@ -5,6 +5,9 @@ var _dragging_bgm: bool = false
 var _dragging_se: bool = false
 var _from_pause: bool = false
 var _locale_cooldown: float = 0.0
+var focus_index: int = 0
+var _stick_nav_cooldown: float = 0.0
+const InputUtil = preload("res://scripts/input_util.gd")
 
 const LOCALE_LIST: Array[String] = ["en", "ja", "ko", "zh_CN", "zh_TW", "fr", "de", "es", "pt_BR", "it"]
 const LOCALE_LABELS: Array[String] = ["EN", "JA", "KO", "简中", "繁中", "FR", "DE", "ES", "PT", "IT"]
@@ -27,6 +30,7 @@ func _process(delta: float) -> void:
 	time += delta
 	if _locale_cooldown > 0.0:
 		_locale_cooldown -= delta
+	_stick_nav_cooldown = maxf(0.0, _stick_nav_cooldown - delta)
 	queue_redraw()
 
 func _draw() -> void:
@@ -47,9 +51,13 @@ func _draw() -> void:
 
 	# BGM Volume
 	_draw_volume_slider(tr("BGM"), 400.0, GameData.bgm_volume)
+	if focus_index == 0:
+		_draw_focus_border(Rect2(110, 365, 500, 60))
 
 	# SE Volume
 	_draw_volume_slider(tr("SE"), 530.0, GameData.se_volume)
+	if focus_index == 1:
+		_draw_focus_border(Rect2(110, 495, 500, 60))
 
 	# Language selector
 	_draw_language_selector(660.0)
@@ -61,6 +69,9 @@ func _draw() -> void:
 	draw_rect(Rect2(260, 1050, 1, 50), Color(0.4, 0.4, 0.4))
 	draw_rect(Rect2(459, 1050, 1, 50), Color(0.4, 0.4, 0.4))
 	_draw_text(tr("BACK"), 360.0, 1062.0, 3.0, Color.WHITE)
+	if focus_index == 12:
+		_draw_focus_border(Rect2(260, 1050, 200, 50))
+	_draw_text(tr("SETTINGS_KEY_HINT"), 360.0, 1130.0, 1.3, Color(0.45, 0.45, 0.55))
 
 func _draw_volume_slider(label: String, y: float, value: float) -> void:
 	var slider_x: float = 120.0
@@ -129,8 +140,37 @@ func _draw_language_selector(y: float) -> void:
 			draw_rect(Rect2(r.position.x, r.position.y, 1, r.size.y), Color(0.18, 0.18, 0.22))
 			draw_rect(Rect2(r.position.x + r.size.x - 1, r.position.y, 1, r.size.y), Color(0.18, 0.18, 0.22))
 			_draw_text(LOCALE_LABELS[i], r.position.x + r.size.x / 2.0, r.position.y + 10.0, 2.5, Color(0.45, 0.45, 0.5))
+		if focus_index == i + 2:
+			_draw_focus_border(r)
 
 func _input(event: InputEvent) -> void:
+	if InputUtil.is_back(event):
+		_leave_settings()
+		get_viewport().set_input_as_handled()
+		return
+	if InputUtil.is_tab(event):
+		focus_index = (focus_index + 1) % 13
+		get_viewport().set_input_as_handled()
+		return
+	var direction: Vector2i = InputUtil.direction(event)
+	if event is InputEventJoypadMotion and direction != Vector2i.ZERO:
+		if _stick_nav_cooldown > 0.0:
+			return
+		_stick_nav_cooldown = 0.15
+	if direction != Vector2i.ZERO:
+		if focus_index <= 1 and direction.x != 0:
+			_adjust_volume(focus_index, direction.x)
+		else:
+			_move_focus(direction)
+		get_viewport().set_input_as_handled()
+		return
+	if InputUtil.is_confirm(event):
+		if focus_index >= 2 and focus_index <= 11:
+			_select_locale(focus_index - 2)
+		elif focus_index == 12:
+			_leave_settings()
+		get_viewport().set_input_as_handled()
+		return
 	var slider_x: float = 120.0
 	var slider_w: float = 480.0
 
@@ -139,19 +179,16 @@ func _input(event: InputEvent) -> void:
 		if mb.pressed:
 			# BACK button
 			if mb.position.x >= 260 and mb.position.x <= 460 and mb.position.y >= 1050 and mb.position.y <= 1100:
-				SfxManager.play_back()
-				GameData.save_data()
-				if _from_pause:
-					queue_free()
-				else:
-					get_tree().change_scene_to_file("res://scenes/title.tscn")
+				_leave_settings()
 				return
 			# BGM slider
 			if mb.position.y >= 380 and mb.position.y <= 430:
+				focus_index = 0
 				_dragging_bgm = true
 				_update_bgm_volume(mb.position.x, slider_x, slider_w)
 			# SE slider
 			if mb.position.y >= 510 and mb.position.y <= 560:
+				focus_index = 1
 				_dragging_se = true
 				_update_se_volume(mb.position.x, slider_x, slider_w)
 			# Language buttons
@@ -159,11 +196,8 @@ func _input(event: InputEvent) -> void:
 				for i: int in LOCALE_LIST.size():
 					var r: Rect2 = _get_lang_btn_rect(i, 660.0)
 					if r.has_point(mb.position):
-						SfxManager.play_button()
-						_locale_cooldown = 0.3
-						GameData.locale = LOCALE_LIST[i]
-						GameData.save_data()
-						TranslationServer.set_locale(LOCALE_LIST[i])
+						focus_index = i + 2
+						_select_locale(i)
 						break
 		else:
 			if _dragging_bgm or _dragging_se:
@@ -184,3 +218,59 @@ func _update_bgm_volume(mouse_x: float, slider_x: float, slider_w: float) -> voi
 
 func _update_se_volume(mouse_x: float, slider_x: float, slider_w: float) -> void:
 	GameData.se_volume = clampf((mouse_x - slider_x) / slider_w, 0.0, 1.0)
+
+func _move_focus(direction: Vector2i) -> void:
+	if focus_index == 12:
+		if direction.y < 0:
+			focus_index = 7
+		return
+	if focus_index <= 1:
+		if direction.y > 0:
+			focus_index = 2 if focus_index == 0 else 7
+		return
+	var locale_index: int = focus_index - 2
+	var row: int = locale_index / 5
+	var col: int = locale_index % 5
+	if direction.x != 0:
+		col = clampi(col + direction.x, 0, 4)
+		focus_index = 2 + row * 5 + col
+	elif direction.y > 0:
+		focus_index = 7 + col if row == 0 else 12
+	elif direction.y < 0:
+		if row == 1:
+			focus_index = 2 + col
+		else:
+			focus_index = 0 if col < 3 else 1
+
+func _adjust_volume(slider_index: int, direction: int) -> void:
+	if slider_index == 0:
+		GameData.bgm_volume = clampf(GameData.bgm_volume + float(direction) * 0.05, 0.0, 1.0)
+		BgmManager.apply_volume()
+	else:
+		GameData.se_volume = clampf(GameData.se_volume + float(direction) * 0.05, 0.0, 1.0)
+	GameData.save_data()
+	SfxManager.play_button()
+
+func _select_locale(index: int) -> void:
+	if _locale_cooldown > 0.0:
+		return
+	SfxManager.play_button()
+	_locale_cooldown = 0.3
+	GameData.locale = LOCALE_LIST[index]
+	GameData.save_data()
+	TranslationServer.set_locale(LOCALE_LIST[index])
+
+func _leave_settings() -> void:
+	SfxManager.play_back()
+	GameData.save_data()
+	if _from_pause:
+		queue_free()
+	else:
+		get_tree().change_scene_to_file("res://scenes/title.tscn")
+
+func _draw_focus_border(rect: Rect2) -> void:
+	var color: Color = Color(0.4, 0.9, 1.0, 0.9)
+	draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, 3), color)
+	draw_rect(Rect2(rect.position.x, rect.position.y + rect.size.y - 3, rect.size.x, 3), color)
+	draw_rect(Rect2(rect.position.x, rect.position.y, 3, rect.size.y), color)
+	draw_rect(Rect2(rect.position.x + rect.size.x - 3, rect.position.y, 3, rect.size.y), color)

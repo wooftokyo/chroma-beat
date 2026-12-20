@@ -76,6 +76,8 @@ func _draw() -> void:
 	draw_rect(Rect2(20, 20, 2, 45), Color(0.5, 0.5, 1.0))
 	draw_rect(Rect2(138, 20, 2, 45), Color(0.5, 0.5, 1.0))
 	_draw_text(tr("BACK"), 80.0, 32.0, 2.5, Color(0.7, 0.7, 1.0))
+	if hangar.focus_index == 0:
+		_draw_focus_border(Rect2(20, 20, 120, 45))
 
 	# Title
 	_draw_text(tr("HANGAR"), 360.0, 90.0, 5.0, Color.WHITE)
@@ -131,7 +133,7 @@ func _draw() -> void:
 		if is_unlocked:
 			var hp_str: String = tr("HP") + " " + str(GameData.SHIP_HP[i])
 			var spd_pct: int = int(GameData.SHIP_SPEED[i] / 400.0 * 100.0)
-			var spd_str: String = "SPD " + str(spd_pct) + "%"
+			var spd_str: String = tr("SPD") + " " + str(spd_pct) + "%"
 			_draw_text_left(hp_str, card_x + 150.0, cy + 55.0, 2.0, Color(0.6, 0.6, 0.6))
 			_draw_text_left(spd_str, card_x + 310.0, cy + 55.0, 2.0, Color(0.6, 0.6, 0.6))
 			_draw_text_left(tr(SHIP_DESC_KEYS[i]), card_x + 150.0, cy + 85.0, 2.0, ship_color)
@@ -168,6 +170,9 @@ func _draw() -> void:
 			draw_rect(Rect2(btn_x, btn_y, 2, btn_h), buy_border)
 			draw_rect(Rect2(btn_x + btn_w - 2, btn_y, 2, btn_h), buy_border)
 			_draw_text(tr("BUY") % GameData.SHIP_COSTS[i], btn_x + btn_w / 2.0, btn_y + 12.0, 2.0, buy_text_color)
+		if hangar.focus_index == i + 1:
+			_draw_focus_border(Rect2(20, cy, 680, card_h))
+	_draw_text(tr("HANGAR_KEY_HINT"), 360.0, 1240.0, 1.5, Color(0.45, 0.45, 0.55))
 
 func _draw_ship_preview(ship_id: int, cx: float, cy: float, accent: Color) -> void:
 	var art: Array = SHIP_ART[ship_id]
@@ -185,3 +190,10 @@ func _draw_ship_preview(ship_id: int, cx: float, cy: float, accent: Color) -> vo
 			var pixel_color: Color = c if val == 1 else accent
 			draw_rect(Rect2(ox + float(col) * s, oy + float(row) * s, s, s), pixel_color)
 			draw_rect(Rect2(ox + float(15 - col) * s, oy + float(row) * s, s, s), pixel_color)
+
+func _draw_focus_border(rect: Rect2) -> void:
+	var color: Color = Color(0.4, 0.9, 1.0, 0.9)
+	draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, 3), color)
+	draw_rect(Rect2(rect.position.x, rect.position.y + rect.size.y - 3, rect.size.x, 3), color)
+	draw_rect(Rect2(rect.position.x, rect.position.y, 3, rect.size.y), color)
+	draw_rect(Rect2(rect.position.x + rect.size.x - 3, rect.position.y, 3, rect.size.y), color)

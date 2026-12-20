@@ -57,19 +57,21 @@ func _draw() -> void:
 
 	# TAP TO START (blink)
 	if title.show_text and not title.emblem_tapped:
-		_draw_text(tr("TAP_TO_START"), cx, 960, 4.0, Color(0.8, 0.8, 0.8))
+		_draw_text(tr("START_HINT"), cx, 960, 2.5, Color(0.8, 0.8, 0.8))
 
 	# Rainbow mode toggle
 	if GameData.chroma_void_cleared:
 		var rb_on: bool = GameData.rainbow_mode
 		var rb_color: Color = Color.from_hsv(fmod(title.time * 0.3, 1.0), 0.9, 1.0) if rb_on else Color(0.3, 0.3, 0.3)
-		var rb_text: String = "RAINBOW MODE: ON" if rb_on else "RAINBOW MODE: OFF"
+		var rb_text: String = tr("RAINBOW_MODE_ON") if rb_on else tr("RAINBOW_MODE_OFF")
 		draw_rect(Rect2(210, 1010, 300, 50), Color(0.05, 0.05, 0.08))
 		draw_rect(Rect2(210, 1010, 300, 2), rb_color)
 		draw_rect(Rect2(210, 1058, 300, 2), rb_color)
 		draw_rect(Rect2(210, 1010, 2, 50), rb_color)
 		draw_rect(Rect2(508, 1010, 2, 50), rb_color)
 		_draw_text(rb_text, 360.0, 1022.0, 2.5, rb_color)
+		if _is_focused("rainbow"):
+			_draw_focus_border(Rect2(210, 1010, 300, 50))
 
 	# SKILLS button
 	draw_rect(Rect2(20, 1190, 140, 50), Color(0.08, 0.08, 0.12))
@@ -78,9 +80,19 @@ func _draw() -> void:
 	draw_rect(Rect2(20, 1190, 2, 50), Color(0.4, 0.4, 0.8))
 	draw_rect(Rect2(158, 1190, 2, 50), Color(0.4, 0.4, 0.8))
 	_draw_text(tr("SKILLS"), 90.0, 1203.0, 3.0, Color(0.7, 0.7, 1.0))
+	if _is_focused("skills"):
+		_draw_focus_border(Rect2(20, 1190, 140, 50))
 
 	# Gear icon
 	_draw_gear(Vector2(660, 1210), 20.0, Color(0.5, 0.5, 0.5))
+	if _is_focused("settings"):
+		_draw_focus_border(Rect2(620, 1180, 80, 60))
+
+	_draw_text(tr("MENU_HINT"), 360.0, 1135.0, 1.5, Color(0.45, 0.45, 0.55))
+	if _is_focused("start"):
+		_draw_focus_border(Rect2(100, 940, 520, 48))
+	if _is_focused("emblem"):
+		_draw_focus_border(Rect2(310, 770, 100, 100))
 
 	# Version
 	_draw_text("V0.1", 360.0, 1200, 2.0, Color(0.25, 0.25, 0.25))
@@ -134,7 +146,20 @@ func _draw_skill_guide() -> void:
 	# Scroll hint
 	if skills.size() * row_h > 1100:
 		var hint_alpha: float = 0.3 + sin(title.time * 3.0) * 0.15
-		_draw_text(tr("SCROLL"), 360.0, 1240.0, 2.0, Color(0.5, 0.5, 0.5, hint_alpha))
+		_draw_text(tr("SKILL_SCROLL_HINT"), 360.0, 1240.0, 1.5, Color(0.5, 0.5, 0.5, hint_alpha))
+
+func _is_focused(option: String) -> bool:
+	if title == null:
+		return false
+	var options: Array[String] = title._get_menu_options()
+	return options.has(option) and options.find(option) == title.focus_index
+
+func _draw_focus_border(rect: Rect2) -> void:
+	var color: Color = Color(0.4, 0.9, 1.0, 0.9)
+	draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, 3), color)
+	draw_rect(Rect2(rect.position.x, rect.position.y + rect.size.y - 3, rect.size.x, 3), color)
+	draw_rect(Rect2(rect.position.x, rect.position.y, 3, rect.size.y), color)
+	draw_rect(Rect2(rect.position.x + rect.size.x - 3, rect.position.y, 3, rect.size.y), color)
 
 func _draw_gear(center: Vector2, radius: float, color: Color) -> void:
 	var teeth: int = 8
