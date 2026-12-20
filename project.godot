@@ -1,0 +1,57 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="ChromaBeat"
+config/description="Battle puzzle game - reclaim colors in a monochrome world"
+run/main_scene="res://scenes/splash.tscn"
+config/features=PackedStringArray("4.6")
+boot_splash/bg_color=Color(1, 1, 1, 1)
+boot_splash/stretch_mode=0
+boot_splash/image="res://assets/splash.png"
+config/icon="res://assets/icon.png"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/admob/plugin.cfg")
+
+[autoload]
+
+GameData="*res://scripts/autoload/game_data.gd"
+AdManager="*res://scripts/autoload/ad_manager.gd"
+SfxManager="*res://scripts/autoload/sfx_manager.gd"
+BgmManager="*res://scripts/autoload/bgm_manager.gd"
+DrawUtil="*res://scripts/autoload/draw_util.gd"
+
+[display]
+
+window/size/viewport_width=720
+window/size/viewport_height=1280
+window/stretch/mode="viewport"
+window/stretch/aspect="keep_height"
+window/handheld/orientation=1
+
+[input]
+
+touch={
+"deadzone": 0.5,
+"events": []
+}
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://translations/texts.en.translation", "res://translations/texts.ja.translation", "res://translations/texts.ko.translation", "res://translations/texts.zh_CN.translation", "res://translations/texts.zh_TW.translation", "res://translations/texts.fr.translation", "res://translations/texts.de.translation", "res://translations/texts.es.translation", "res://translations/texts.pt_BR.translation", "res://translations/texts.it.translation")
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
