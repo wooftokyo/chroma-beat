@@ -38,3 +38,95 @@ Cloud9 x JetBrains: Sky's The Limit Hackathon 2026（Category 3、Event Mini Gam
 - `.junie/guidelines.md`、`.junie/C1.md`、`tools/check.cmd`（読み込み、スモークテスト、自動プレイ、Web の書き出し）を置いた。`.gitignore` に `export/`、Rider の個人用ファイル、鍵や署名のファイルを足した。
 - BGM の MP3 3つを `assets/audio/` に置いた（`.import` は C1 で Godot 4.7.1 が作る）。
 - guidelines には、自分で起動した Godot 以外のプロセスを止めないことと、止める前に名前と PID を示すことを書いた（社内の別の試作で、中身の分からないプロセス停止の許可を求められたため）。
+
+## 2026-12-20 C1 実装（Junie / gpt-6-luna）
+
+- Godot 4.7.1、Compatibility、MP3、Web プリセット、自動プレイ、スモークテストを実装した。
+- Godot 4.7.1 のインポート時に AdMob アドオンが不足 iOS 拡張の取得を試み、実行時にもプラグイン未使用の警告が出たため、`project.godot` でエディタプラグインだけを無効にした。広告コードとアドオンファイルは変更していない。
+- Compatibility レンダラでの見た目は目視確認していない。`tools\check.cmd` は headless で全工程成功した。
+- 自動プレイはゲームオーバーで終了し、続行/広告画面の表示を出力した。終了時に Godot が `4 ObjectDB instances were leaked` の警告を出したが、`ERROR:` / `SCRIPT ERROR` はなく、チェックは成功した。
+
+### C1 タスク全文（`.junie/C1.md`）
+
+```md
+# Chroma Beat C1（Godot 4.7.1 と Web 版、確認の仕組み）Junie 向け
+
+このプロジェクトは、発売済みの縦画面シューティング Chroma Beat（Godot、GDScript）です。ハッカソンに向けて大きく更新します。コマンドと守ることは .junie/guidelines.md にまとめてあります。今回は最初の作業として、Godot 4.7.1 で開けて Web で動く形にし、毎回の確認に使うテストと自動プレイを作ります。遊び方は変えません。
+
+## 始める前の確認
+先に .junie/guidelines.md と WORKLOG.md を読んでください。最新のコミットの件名が「Prepare C1: Godot 4.7.1 and Web build task (by reviewer AI)」で、.idea/ と export/ の外に未コミットの変更が無いことを確かめてください。違う場合は何もせず、そのことだけ報告してください。
+
+## 背景
+タグ `baseline-store` のコミットが、発売版をそのまま取り込んだものです（広告 ID の文字列を空にした以外は手を入れていません）。発売版は Godot 4.6、レンダラは mobile で、Web では動きません。BGM は元の WAV が大きすぎるので取り込んでおらず、レビュー役の AI が同じ曲を MP3 にして `assets/audio/` に置きました。
+
+## 1. Godot 4.7.1 で開ける形にする
+- Godot 4.7.1 で開き、project.godot の features を 4.7 にする。
+- レンダラを Compatibility（`gl_compatibility`、モバイル用の設定も同じ）にする。Web 版は Compatibility でしか動かないため。見た目が大きく変わる所があれば直さずに WORKLOG.md に書く。
+- 画面の大きさ（720×1280）、縦向き、引き伸ばしの設定は変えない。
+- AdMob のエディタ用プラグインが 4.7.1 の読み込みでエラーを出す場合だけ、project.godot でそのプラグインを無効にする（ファイルは消さない）。広告そのものを外すのは次の C2 でやる。
+
+## 2. BGM を MP3 にする
+- scripts/autoload/bgm_manager.gd の3つの曲の場所を、次の MP3 にする。
+  - タイトル: `res://assets/audio/new_orbit_startup.mp3`
+  - ステージ: `res://assets/audio/pixel_drift_armada.mp3`
+  - ボス: `res://assets/audio/final_wave.mp3`
+- 曲の終わりで頭から鳴らし直す今の動きは変えない。読み込みで作られる `.mp3.import` もコミットする。
+
+## 3. Web の書き出し設定
+- export_presets.cfg に「Web」という名前の設定を1つ作る。書き出し先は `export/web/index.html`、スレッドは使わない（`variant/thread_support=false`）、拡張機能なし、`tests/*` と `export/*` は入れない。キャンバスは画面に合わせて大きさを変える（`html/canvas_resize_policy=2`）、始まった時にキャンバスへ入力を向ける（`html/focus_canvas_on_start=true`）。
+- 鍵、パスワード、署名の設定は書かない。Android と iOS の書き出し設定は作らない。
+
+## 4. 自動プレイ（`-- --autotest`）
+- コマンドラインに `--autotest` がある時は、スプラッシュ、イントロ、タイトル、ステージ選択を飛ばし、ステージ1を機体 VIPER、AUTO（今ある `auto_play`）で始める。
+- 乱数は固定の種 20261220 で始める（Godot の全体の乱数 `seed()` と、使っている RandomNumberGenerator があればそれも）。同じ版なら毎回同じ結果になるようにする。
+- 保存データ（`user://save_data.json`）は読みも書きもしない。ハイスコア、コイン、解放などは保存しない。
+- ゲームの中の時間で120秒たつか、ゲームオーバーかステージクリアになったら終わる。速く終わらせるために `Engine.time_scale` を4まで上げてよい。
+- 終わる時に次の行を出してから終了する（数字は例）:
+  - `AUTOTEST RESULT score=12345 hp=60 level=7 wave=9 outcome=TIME`（outcome は TIME、GAME_OVER、CLEAR のどれか）
+  - `AUTOTEST SKILLS points=6 shot_spread=1 guard_orbs=0 homing=2 ...`（13種類すべての Lv）
+  - `AUTOTEST DONE`
+- レベルアップの3択は、AUTO の時に今のゲームが選ぶやり方があればそれを使う。無ければ、いつも左のカードを選ぶ。
+- コンティニューや広告の画面が出る場面では、何も選ばずに終わりにする（出たことを `AUTOTEST` の行に書く）。
+
+## 5. スモークテスト（tests/smoke.gd と tests/smoke.tscn を新しく作る）
+- 次の各画面のシーンを1つずつ読み込んで置き、少しの間（60フレームくらい）動かして外す: splash、intro、title、stage_select、hangar、settings、game。
+- 3つの MP3 が AudioStream として読み込めること。
+- project.godot のレンダラが Compatibility であること。
+- 保存データを書き換えないこと（テストの前後で `user://save_data.json` の有無と中身が変わらない）。
+- 1つ確かめるごとに結果を出し、最後の行に `SMOKE TESTS failures=N` を出して終了する。
+- 書き出し設定の除外で、tests/ は Web 版に入らない。
+
+## 6. 実行と記録
+- `tools\check.cmd` を実行し、`CHECK ALL PASSED` になるまで直す。
+- WORKLOG.md の末尾に、このファイルの全文、check.cmd の結果の行（SMOKE と AUTOTEST の各行、CHECK）、4.7.1 と Compatibility にして見た目や動きが変わった所を書く。
+- ローカルで1回コミットする。.idea/ と export/ は入れない。件名は `C1: Godot 4.7.1, Web build and checks`。本文の最後に `Agent: Junie (<Junie に表示されているモデル名>) in JetBrains Rider 2026.3.1` を書く。
+- 最後に、変えたファイル、テスト出力、コミットのハッシュ、できなかったこと（目で確かめていないなど）を短く報告する。
+
+## 守ること
+- .junie/guidelines.md の Rules をすべて守る。
+- 指示にない機能は足さない。遊び方、難しさ、画面の文字は変えない。広告の仕組みは C2 で外すので、今回は触らない（上の 1 のプラグインの無効化を除く）。途中で使える量の上限に達しそうなら、変更を消さずに止まり、どこまでできたかを報告する。
+```
+
+### 最終チェック結果
+
+```text
+SMOKE TEST scene=res://scenes/splash.tscn PASS
+SMOKE TEST scene=res://scenes/intro.tscn PASS
+SMOKE TEST scene=res://scenes/title.tscn PASS
+SMOKE TEST scene=res://scenes/stage_select.tscn PASS
+SMOKE TEST scene=res://scenes/hangar.tscn PASS
+SMOKE TEST scene=res://scenes/settings.tscn PASS
+SMOKE TEST scene=res://scenes/game.tscn PASS
+SMOKE TEST audio=res://assets/audio/new_orbit_startup.mp3 PASS
+SMOKE TEST audio=res://assets/audio/pixel_drift_armada.mp3 PASS
+SMOKE TEST audio=res://assets/audio/final_wave.mp3 PASS
+SMOKE TEST renderer=Compatibility PASS
+SMOKE TEST save_data unchanged PASS
+SMOKE TEST Web preset excludes tests and export PASS
+SMOKE TESTS failures=0
+AUTOTEST PROMPTS continue=true ad=true
+AUTOTEST RESULT score=600 hp=-5 level=1 wave=3 outcome=GAME_OVER
+AUTOTEST SKILLS points=0 shot_spread=0 guard_orbs=0 homing=0 exp_up=0 speed_up=0 magnet=0 regen=0 piercing=0 laser=0 bomb=0 shield=0 luck=0 slow=0
+AUTOTEST DONE
+CHECK ALL PASSED
+```

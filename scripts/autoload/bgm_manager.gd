@@ -48,13 +48,13 @@ func _play_bgm(path: String) -> void:
 	_player.play()
 
 func play_stage_bgm() -> void:
-	_play_bgm("res://assets/audio/Pixel Drift Armada.wav")
+	_play_bgm("res://assets/audio/pixel_drift_armada.mp3")
 
 func play_title_bgm() -> void:
-	_play_bgm("res://assets/audio/New Orbit Startup.wav")
+	_play_bgm("res://assets/audio/new_orbit_startup.mp3")
 
 func play_boss_bgm() -> void:
-	_play_bgm("res://assets/audio/Final Wave – Space Invader Boss.wav")
+	_play_bgm("res://assets/audio/final_wave.mp3")
 
 func stop_bgm() -> void:
 	_player.stop()

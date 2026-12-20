@@ -27,6 +27,8 @@ var bomb_flash: float = 0.0
 var shield_active: bool = false
 var shield_cooldown: float = 0.0
 var auto_play: bool = false
+var _autotest_elapsed: float = 0.0
+var _autotest_finished: bool = false
 var _nuke_kill_queue: Array[Node2D] = []
 var _nuke_kill_delay: float = 0.0
 
@@ -45,6 +47,9 @@ var ui_node: Node2D = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if GameData.autotest:
+		Engine.time_scale = 4.0
+		auto_play = true
 	# ゲームオブジェクト用レイヤー
 	game_objects_canvas = CanvasLayer.new()
 	game_objects_canvas.layer = 101
@@ -74,6 +79,19 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	grid_scroll += delta * 80.0
+	if GameData.autotest:
+		_autotest_elapsed += delta
+		if paused_for_levelup:
+			_autotest_choose_levelup()
+		if game_over:
+			_autotest_finish("GAME_OVER")
+			return
+		if stage_cleared:
+			_autotest_finish("CLEAR")
+			return
+		if _autotest_elapsed >= 120.0:
+			_autotest_finish("TIME")
+			return
 
 	if game_over or paused_for_levelup or paused_menu or stage_cleared:
 		queue_redraw()
@@ -1823,6 +1841,25 @@ func _apply_skill(skill: String) -> void:
 			GameData.skill_luck = mini(GameData.skill_luck + 1, 5)
 		"slow":
 			GameData.skill_slow = mini(GameData.skill_slow + 1, 5)
+
+func _autotest_choose_levelup() -> void:
+	if levelup_choices.is_empty():
+		return
+	_apply_skill(levelup_choices[0])
+	paused_for_levelup = false
+	get_tree().paused = false
+
+func _autotest_finish(outcome: String) -> void:
+	if _autotest_finished:
+		return
+	_autotest_finished = true
+	var continue_prompt: bool = game_over or stage_cleared
+	var ad_prompt: bool = game_over
+	print("AUTOTEST PROMPTS continue=%s ad=%s" % [str(continue_prompt), str(ad_prompt)])
+	print("AUTOTEST RESULT score=%d hp=%d level=%d wave=%d outcome=%s" % [GameData.score, GameData.hp, GameData.level, stage_manager.wave_number, outcome])
+	print("AUTOTEST SKILLS points=%d shot_spread=%d guard_orbs=%d homing=%d exp_up=%d speed_up=%d magnet=%d regen=%d piercing=%d laser=%d bomb=%d shield=%d luck=%d slow=%d" % [GameData.total_skill_points(), GameData.skill_shot_spread, GameData.skill_guard_orbs, GameData.skill_homing, GameData.skill_exp_up, GameData.skill_speed_up, GameData.skill_magnet, GameData.skill_regen, GameData.skill_piercing, GameData.skill_laser, GameData.skill_bomb, GameData.skill_shield, GameData.skill_luck, GameData.skill_slow])
+	print("AUTOTEST DONE")
+	get_tree().quit()
 
 func _on_boss_defeated(pos: Vector2) -> void:
 	if game_over:

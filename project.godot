@@ -13,7 +13,7 @@ config_version=5
 config/name="ChromaBeat"
 config/description="Battle puzzle game - reclaim colors in a monochrome world"
 run/main_scene="res://scenes/splash.tscn"
-config/features=PackedStringArray("4.6")
+config/features=PackedStringArray("4.7")
 boot_splash/bg_color=Color(1, 1, 1, 1)
 boot_splash/stretch_mode=0
 boot_splash/image="res://assets/splash.png"
@@ -21,7 +21,7 @@ config/icon="res://assets/icon.png"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/admob/plugin.cfg")
+enabled=PackedStringArray()
 
 [autoload]
 
@@ -53,5 +53,6 @@ locale/translations=PackedStringArray("res://translations/texts.en.translation",
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
-renderer/rendering_method="mobile"
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true

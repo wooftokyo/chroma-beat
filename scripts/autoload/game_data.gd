@@ -18,6 +18,7 @@ var stage_high_scores: Dictionary = {}  # {1: 12345, 2: 0, ...}
 var chroma_void_unlocked: bool = false  # エンブレムタップで解放
 var chroma_void_cleared: bool = false   # CHROMA VOIDクリアで解放
 var rainbow_mode: bool = false          # レインボーモードON/OFF
+var autotest: bool = false
 
 # 各ステージのクリアスコア（そのステージ内で達成すれば次が解放）
 const STAGE_CLEAR_SCORES: Array[int] = [80000, 100000, 120000, 150000, 180000, 200000, 250000, 300000, 350000]
@@ -109,11 +110,21 @@ func unlock_next_color() -> Color:
 	return Color.WHITE
 
 func _ready() -> void:
-	load_data()
+	autotest = OS.get_cmdline_user_args().has("--autotest")
+	if autotest:
+		seed(20261220)
+		selected_ship = 0
+		stage = 1
+		max_hp = SHIP_HP[selected_ship]
+		hp = max_hp
+	else:
+		load_data()
 	if locale != "":
 		TranslationServer.set_locale(locale)
 
 func finalize_session() -> void:
+	if autotest:
+		return
 	# セッション終了時にハイスコア・コイン・ポイントを永続化
 	if score > high_score:
 		high_score = score
@@ -170,6 +181,8 @@ func reset() -> void:
 		skill_slow = 3
 
 func save_data() -> void:
+	if autotest:
+		return
 	var data: Dictionary = {
 		"high_score": high_score,
 		"total_coins": total_coins,
@@ -193,6 +206,8 @@ func save_data() -> void:
 		file.close()
 
 func load_data() -> void:
+	if autotest:
+		return
 	if not FileAccess.file_exists(SAVE_PATH):
 		return
 	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.READ)

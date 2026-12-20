@@ -10,7 +10,13 @@ const FADE_OUT: float = 0.6
 const TOTAL: float = HOLD + FADE_OUT
 
 func _ready() -> void:
+	if GameData.autotest:
+		call_deferred("_start_autotest")
+		return
 	logo = load("res://assets/splash.png")
+
+func _start_autotest() -> void:
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
 
 func _process(delta: float) -> void:
 	time += delta
