@@ -38,7 +38,7 @@ var paused_menu: bool = false
 var stage_cleared: bool = false
 var _stage_clear_shown: bool = false
 var levelup_choices: Array[String] = []  # 3 skill keys to choose from
-var levelup_shuffled: bool = false  # 広告でシャッフル済みか
+var levelup_shuffled: bool = false  # シャッフル済みか
 var grid_scroll: float = 0.0
 var bullet_canvas: CanvasLayer = null
 var game_objects_canvas: CanvasLayer = null
@@ -48,7 +48,6 @@ var ui_node: Node2D = null
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if GameData.autotest:
-		Engine.time_scale = 4.0
 		auto_play = true
 	# ゲームオブジェクト用レイヤー
 	game_objects_canvas = CanvasLayer.new()
@@ -1254,10 +1253,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				var shuffle_h: float = 50.0
 				if mb.position.x >= shuffle_x and mb.position.x <= shuffle_x + shuffle_w and mb.position.y >= shuffle_y and mb.position.y <= shuffle_y + shuffle_h:
 					SfxManager.play_button()
-					AdManager.show_rewarded_ad(func() -> void:
-						levelup_shuffled = true
-						_reshuffle_levelup_choices()
-					)
+					levelup_shuffled = true
+					_reshuffle_levelup_choices()
 					get_viewport().set_input_as_handled()
 					return
 			for ci: int in card_count:
@@ -1294,12 +1291,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if game_over and event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.pressed:
-			# CONTINUE ボタン（広告で復活）
-			if not ui_node.ad_continue_used:
+			# CONTINUE ボタン
+			if not ui_node.continue_used:
 				if mb.position.x >= 110 and mb.position.x <= 610 and mb.position.y >= 580 and mb.position.y <= 670:
 					SfxManager.play_button()
-					ui_node.ad_continue_used = true
-					AdManager.show_rewarded_ad(func() -> void: _continue_game())
+					ui_node.continue_used = true
+					_continue_game()
 					return
 			# QUIT ボタン
 			if mb.position.x >= 110 and mb.position.x <= 610 and mb.position.y >= 700 and mb.position.y <= 790:
@@ -1854,8 +1851,7 @@ func _autotest_finish(outcome: String) -> void:
 		return
 	_autotest_finished = true
 	var continue_prompt: bool = game_over or stage_cleared
-	var ad_prompt: bool = game_over
-	print("AUTOTEST PROMPTS continue=%s ad=%s" % [str(continue_prompt), str(ad_prompt)])
+	print("AUTOTEST PROMPTS continue=%s ad=false" % str(continue_prompt))
 	print("AUTOTEST RESULT score=%d hp=%d level=%d wave=%d outcome=%s" % [GameData.score, GameData.hp, GameData.level, stage_manager.wave_number, outcome])
 	print("AUTOTEST SKILLS points=%d shot_spread=%d guard_orbs=%d homing=%d exp_up=%d speed_up=%d magnet=%d regen=%d piercing=%d laser=%d bomb=%d shield=%d luck=%d slow=%d" % [GameData.total_skill_points(), GameData.skill_shot_spread, GameData.skill_guard_orbs, GameData.skill_homing, GameData.skill_exp_up, GameData.skill_speed_up, GameData.skill_magnet, GameData.skill_regen, GameData.skill_piercing, GameData.skill_laser, GameData.skill_bomb, GameData.skill_shield, GameData.skill_luck, GameData.skill_slow])
 	print("AUTOTEST DONE")
@@ -2084,7 +2080,7 @@ func _clear_all_bullets() -> void:
 			if child is Area2D and child.is_in_group("bullet"):
 				child.queue_free()
 
-# === 広告コールバック ===
+# === Continue ===
 
 func _continue_game() -> void:
 	# HP回復して復活

@@ -1,7 +1,7 @@
 extends Node2D
 
 var game: Node2D = null
-var ad_continue_used: bool = false
+var continue_used: bool = false
 var _settings_node: Node2D = null
 
 func _draw_text(text: String, cx: float, y: float, pixel_size: float, color: Color) -> void:
@@ -115,8 +115,8 @@ func _draw() -> void:
 		_draw_text(tr("GAME_OVER"), 360.0, 420, 7.0, Color.RED)
 		_draw_text(tr("SCORE") + " " + str(GameData.score), 360.0, 500, 4.0, Color.WHITE)
 
-		# Ad continue button (once only)
-		if not ad_continue_used:
+		# Continue button (once only)
+		if not continue_used:
 			var cb_x: float = 110.0
 			var cb_y: float = 580.0
 			var cb_w: float = 500.0
@@ -131,7 +131,6 @@ func _draw() -> void:
 			draw_rect(Rect2(cb_x + 28, cb_y + 28, 8, 34), Color(0.3, 1.0, 0.3))
 			draw_rect(Rect2(cb_x + 36, cb_y + 34, 8, 22), Color(0.3, 1.0, 0.3))
 			_draw_text(tr("CONTINUE"), cb_x + cb_w / 2.0 + 20.0, cb_y + 16.0, 4.0, Color(0.3, 1.0, 0.3))
-			_draw_text(tr("WATCH_AD"), cb_x + cb_w / 2.0 + 20.0, cb_y + 52.0, 2.5, Color(0.5, 0.8, 0.5))
 
 		# QUIT button
 		var qb_x: float = 110.0
@@ -457,12 +456,7 @@ func _input(event: InputEvent) -> void:
 			if not game.game_over and not game.paused_for_levelup and not game.paused_menu:
 				if mb.position.x >= 10 and mb.position.x <= 90 and mb.position.y >= 1220 and mb.position.y <= 1260:
 					SfxManager.play_button()
-					if game.auto_play:
-						game.auto_play = false
-					else:
-						AdManager.show_rewarded_ad(func() -> void:
-							game.auto_play = true
-						)
+					game.auto_play = not game.auto_play
 					get_viewport().set_input_as_handled()
 					return
 			# Pause button

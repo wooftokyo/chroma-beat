@@ -158,3 +158,89 @@ CHECK ALL PASSED
 
 - `.junie/C2.md` を置いた。C1 の直し4つ（自動プレイの time_scale、横長の画面、初回の言語、使われていない画像）のあと、AdMob のプラグインと AdManager を外し、SHUFFLE、CONTINUE、AUTO を広告なしで使えるようにする。
 - `tools/check.cmd` の自動プレイに `--fixed-fps 60` を付け、`export\.gdignore` を作るようにした。
+
+## 2026-12-20 C2 実装（Junie / gpt-6-luna）
+
+- C1 の修正と広告なしの CONTINUE、AUTO、SHUFFLE を実装し、AdMob をプロジェクトから削除した。
+- 削除したもの: `addons/admob/` 全体、`scripts/autoload/ad_manager.gd` と `.uid`、`scripts/mock_ad_overlay.gd` と `.uid`、`assets/Gemini_Generated_Image_fvd1elfvd1elfvd1.png` と `.import`。
+- `tools\check.cmd` はすべて成功した。自動プレイは `outcome=TIME`。終了時に ObjectDB インスタンス8件のリーク警告が出たが、`ERROR:` / `SCRIPT ERROR` は無かった。
+- ユーザー指示により、インポート時に再生成された `.translation` ファイルの差分はコミット対象に含めない。Godot 画面の目視確認はしていない。
+
+### C2 タスク全文（`.junie/C2.md`）
+
+```md
+# Chroma Beat C2（大会用ビルドから広告を外す、C1 の直し）Junie 向け
+
+このプロジェクトは、発売済みの縦画面シューティング Chroma Beat（Godot 4.7.1、GDScript）のハッカソン更新版です。コマンドと守ることは .junie/guidelines.md にまとめてあります。今回は、C1 の直しを4つしてから、広告（AdMob）をこのビルドから外します。広告で解放していた機能は、広告なしで使えるようにします。
+
+## 始める前の確認
+先に .junie/guidelines.md と WORKLOG.md を読んでください。最新のコミットの件名が「Prepare C2: remove ads task (by reviewer AI)」で、.idea/ と export/ の外に未コミットの変更が無いことを確かめてください。違う場合は何もせず、そのことだけ報告してください。
+
+## 背景
+レビュー役の AI が C1（0bd969e）を動かして確かめた結果は、WORKLOG.md の「C1 実行型レビュー」にあります。チェックは通り、見た目は発売版のスクリーンショットと同じでした。ただし、自動プレイと横長の画面に問題があります（下の 0）。
+
+## 0. 先に C1 の直し（4つ）
+- 自動プレイで `Engine.time_scale = 4.0` にしているため、1コマで動く量が4倍になり、AUTO の避ける動きが追いつかずにウェーブ3で倒れる（500〜600点、レベル1）。また、コマの長さが毎回違うので結果も毎回違う。`Engine.time_scale` は変えない（1.0 のまま）。かわりに レビュー役の AI が tools/check.cmd の自動プレイを `--fixed-fps 60` で動かすようにした（コマの長さが固定になり、速く、毎回同じ結果になる）。レビュー役の AI が Mac で time_scale 1.0、`--fixed-fps 60` で動かすと、120秒たって outcome=TIME、6300点、HP 60、レベル 5、ウェーブ 7 で、2回とも同じだった（Godot 4.6.2 なので、4.7.1 では数字が少し違ってよい）。
+- Web 版を横長のブラウザで開くと、遊ぶ画面とボタンが左の 720px に寄り、右側には背景の一部だけが広がる（`window/stretch/aspect="keep_height"` のため）。`window/stretch/aspect` を `"keep"` にして、縦の画面を真ん中に置き、左右は黒い帯にする。画面の中の座標は変えない。左右の帯に何かを出すのは C5 でやる。
+- 保存された言語が無い時（初めて遊ぶ時）は、端末の言語ではなく英語（`en`）で始める。設定画面で言語を選んだら、今と同じくその言語を保存して使う。Web 版を日本語のブラウザで開くと、今はイントロなどが日本語で出る。
+- `assets/Gemini_Generated_Image_fvd1elfvd1elfvd1.png` はどこからも使われていない（7.6MB）。消す。読み込みのたびに .import ができて作業ツリーに残る問題もなくなる。
+
+## 1. 広告を外す
+- 自動読み込みの AdManager（project.godot の `[autoload]` の行）、`scripts/autoload/ad_manager.gd` とその `.uid`、`addons/admob/` のフォルダ全部を消す。project.godot の `[editor_plugins]` に AdMob が残っていれば消す。`scripts/mock_ad_overlay.gd` がどこからも使われていなければ、それも消す。
+- 広告を呼んでいた3か所を、広告なしの動きにする:
+  - レベルアップのカードの SHUFFLE: 今と同じく、1回のレベルアップにつき1回だけ選び直せる。押したらすぐ選び直す。
+  - ゲームオーバーの CONTINUE: 1プレイにつき1回だけ、押したらすぐ復活する（今の `_continue_game()`）。CONTINUE の下の「WATCH AD」の行は描かない。2回目のゲームオーバーでは CONTINUE を出さない（今と同じ）。
+  - AUTO のボタン: 押すたびにすぐ入と切が替わる。
+- 翻訳の `WATCH_AD` の行は使わなくなるので texts.csv から消し、読み込みで作り直される `.translation` もコミットする。ほかの画面の文字は変えない。
+- 消した後に、`scripts/`、`scenes/`、`project.godot` に `AdManager`、`admob`、`RewardedAd`、`MobileAds` の文字が残っていないこと。
+
+## 2. テスト（tests/smoke.gd に足す）
+- project.godot に AdManager の自動読み込みが無く、`addons/admob/` が無いこと。`scripts/` の .gd に上の4つの文字が無いこと。
+- `window/stretch/aspect` が `keep` であること。
+- 保存データが無い時に、言語が `en` になること（保存データには触らない形で確かめる）。
+- ゲームオーバーで CONTINUE を押すと復活し、2回目のゲームオーバーでは CONTINUE が出ないこと。
+- AUTO のボタンを押すと入になり、もう一度押すと切になること。
+- SHUFFLE を押すとカードが選び直され、同じレベルアップでは2回目ができないこと。
+- 今までのテストは消さない。最後の行は今と同じく `SMOKE TESTS failures=N`。
+
+## 3. 実行と記録
+- `tools\check.cmd` を実行し、`CHECK ALL PASSED` になるまで直す。自動プレイの outcome が GAME_OVER になったら、直さずにその行を WORKLOG.md と報告に書く。
+- WORKLOG.md の末尾に、このファイルの全文、check.cmd の結果の行（SMOKE と AUTOTEST の各行、CHECK）、消したファイルの一覧を書く。
+- ローカルで1回コミットする。.idea/ と export/ は入れない。件名は `C2: remove ads and fix C1 issues`。本文の最後に `Agent: Junie (<Junie に表示されているモデル名>) in JetBrains Rider 2026.3.1` を書く。
+- 最後に、変えたファイル、消したファイル、テスト出力、コミットのハッシュ、できなかったこと（目で確かめていないなど）を短く報告する。
+
+## 守ること
+- .junie/guidelines.md の Rules をすべて守る。この作業では、上に書いたファイルは消してよい。
+- 指示にない機能は足さない。遊び方、難しさ、上に書いた以外の画面の文字は変えない。途中で使える量の上限に達しそうなら、変更を消さずに止まり、どこまでできたかを報告する。
+```
+
+### 最終チェック結果
+
+```text
+SMOKE TEST scene=res://scenes/splash.tscn PASS
+SMOKE TEST scene=res://scenes/intro.tscn PASS
+SMOKE TEST scene=res://scenes/title.tscn PASS
+SMOKE TEST scene=res://scenes/stage_select.tscn PASS
+SMOKE TEST scene=res://scenes/hangar.tscn PASS
+SMOKE TEST scene=res://scenes/settings.tscn PASS
+SMOKE TEST CONTINUE works once without ads PASS
+SMOKE TEST AUTO toggles immediately PASS
+SMOKE TEST SHUFFLE works once per level-up PASS
+SMOKE TEST scene=res://scenes/game.tscn PASS
+SMOKE TEST audio=res://assets/audio/new_orbit_startup.mp3 PASS
+SMOKE TEST audio=res://assets/audio/pixel_drift_armada.mp3 PASS
+SMOKE TEST audio=res://assets/audio/final_wave.mp3 PASS
+SMOKE TEST renderer=Compatibility PASS
+SMOKE TEST AdManager autoload and AdMob add-on removed PASS
+SMOKE TEST AdMob APIs absent from scripts PASS
+SMOKE TEST stretch aspect=keep PASS
+SMOKE TEST fresh locale=en without save access PASS
+SMOKE TEST save_data unchanged PASS
+SMOKE TEST Web preset excludes tests and export PASS
+SMOKE TESTS failures=0
+AUTOTEST PROMPTS continue=false ad=false
+AUTOTEST RESULT score=6300 hp=60 level=5 wave=7 outcome=TIME
+AUTOTEST SKILLS points=4 shot_spread=0 guard_orbs=1 homing=0 exp_up=1 speed_up=1 magnet=0 regen=0 piercing=0 laser=0 bomb=1 shield=0 luck=0 slow=0
+AUTOTEST DONE
+CHECK ALL PASSED
+```

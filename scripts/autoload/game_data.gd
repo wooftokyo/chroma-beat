@@ -13,7 +13,7 @@ var unlocked_stages: Array = [1]
 var control_side: int = 1  # 0=左手, 1=右手
 var bgm_volume: float = 1.0  # 0.0〜1.0
 var se_volume: float = 1.0   # 0.0〜1.0
-var locale: String = ""  # Empty = system default
+var locale: String = "en"  # 初回起動は英語
 var stage_high_scores: Dictionary = {}  # {1: 12345, 2: 0, ...}
 var chroma_void_unlocked: bool = false  # エンブレムタップで解放
 var chroma_void_cleared: bool = false   # CHROMA VOIDクリアで解放
@@ -235,7 +235,9 @@ func load_data() -> void:
 		control_side = int(data.get("control_side", 1))
 		bgm_volume = float(data.get("bgm_volume", 1.0))
 		se_volume = float(data.get("se_volume", 1.0))
-		locale = str(data.get("locale", ""))
+		locale = str(data.get("locale", "en"))
+		if locale.is_empty():
+			locale = "en"
 		var shs: Variant = data.get("stage_high_scores", {})
 		stage_high_scores = {}
 		if shs is Dictionary:

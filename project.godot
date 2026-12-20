@@ -26,7 +26,6 @@ enabled=PackedStringArray()
 [autoload]
 
 GameData="*res://scripts/autoload/game_data.gd"
-AdManager="*res://scripts/autoload/ad_manager.gd"
 SfxManager="*res://scripts/autoload/sfx_manager.gd"
 BgmManager="*res://scripts/autoload/bgm_manager.gd"
 DrawUtil="*res://scripts/autoload/draw_util.gd"
@@ -36,7 +35,7 @@ DrawUtil="*res://scripts/autoload/draw_util.gd"
 window/size/viewport_width=720
 window/size/viewport_height=1280
 window/stretch/mode="viewport"
-window/stretch/aspect="keep_height"
+window/stretch/aspect="keep"
 window/handheld/orientation=1
 
 [input]
