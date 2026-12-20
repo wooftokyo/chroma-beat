@@ -130,3 +130,31 @@ AUTOTEST SKILLS points=0 shot_spread=0 guard_orbs=0 homing=0 exp_up=0 speed_up=0
 AUTOTEST DONE
 CHECK ALL PASSED
 ```
+
+## 2026-12-20 C1 実行型レビュー（レビュー役の AI）
+
+- 確認した版: `0bd969e`「C1: Godot 4.7.1, Web build and checks」（親 `c380f20`）。作業ツリーは `.idea/` だけが追跡外。
+- 判定: 合格。Godot 4.7.1 で読み込め、Compatibility で動き、Web 版も起動した。下の「見つけたこと」は C2 で直す。
+
+### 環境と手順
+- Windows PC: `tools\check.cmd`（Godot 4.7.1 console）。rc=0、`CHECK ALL PASSED`。スモークテスト13件すべて PASS。自動プレイは `AUTOTEST RESULT score=500 hp=0 level=1 wave=3 outcome=GAME_OVER`（Junie の記録では 600 点）。
+- Mac: `git archive 0bd969e` を取り出し、Godot 4.6.2 で読み込んで `-- --autotest` を2回実行した。500 点と 600 点で、2回とも GAME_OVER。
+- Mac の作業用の写し（コミットしない）で `Engine.time_scale` を 1.0 にすると、120秒たって outcome=TIME、6500 点、HP 80。さらに `--fixed-fps 60` を付けると、2回とも 6300 点、HP 60、レベル 5、ウェーブ 7、outcome=TIME で同じ結果になり、1回約5秒で終わった。
+- Movie Maker（30 fps、720×1280）で、タイトルとステージ1の自動プレイを書き出した。発売版のストア用スクリーンショット（タイトル、ステージ1）と比べて、ロゴ、夕日、グリッド、敵、弾の見た目に違いは見えなかった。
+- Web: Windows PC の `export/web` を Mac の 127.0.0.1 で配り、Chrome で開いた。スプラッシュ → タイトル → イントロ → ステージ選択 → ステージ1まで進んだ。コンソールに出たのは AdMob の「Plugin not available」の警告だけで、スクリプトのエラーは無かった。`index.pck` は 39.7MB。
+
+### 見つけたこと（C2 で直す）
+- 自動プレイの `Engine.time_scale = 4.0` で、1コマの動きが大きすぎて AUTO が避けきれず、ウェーブ3で倒れる。コマの長さも毎回違うので、結果が毎回違う。check.cmd の自動プレイに `--fixed-fps 60` を付け、time_scale は 1.0 に戻す。
+- 横長のブラウザでは、遊ぶ画面とボタンが左の 720px に寄る（`keep_height`）。`keep` にして真ん中に置く。
+- 日本語のブラウザで開くと、イントロが日本語で出る。初回は英語にする。
+- 使われていない Gemini の画像（7.6MB）が残っていて、読み込みのたびに追跡外の `.import` ができる。
+- `export/web` の中の画像にも `.import` ができていた（Godot が export/ を読み込んでいる）。check.cmd で `export\.gdignore` を作るようにした。
+
+### 動かせなかった範囲
+- Windows PC のウィンドウでの手での操作と、タッチ以外の操作（キーボード、パッド）。キーボードとパッドは C3 で入れる。
+- 音は聞いていない（MP3 が AudioStream として読み込めることはスモークテストで確かめた）。
+
+## 2026-12-20 C2 準備（レビュー役の AI）
+
+- `.junie/C2.md` を置いた。C1 の直し4つ（自動プレイの time_scale、横長の画面、初回の言語、使われていない画像）のあと、AdMob のプラグインと AdManager を外し、SHUFFLE、CONTINUE、AUTO を広告なしで使えるようにする。
+- `tools/check.cmd` の自動プレイに `--fixed-fps 60` を付け、`export\.gdignore` を作るようにした。

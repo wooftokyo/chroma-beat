@@ -8,6 +8,7 @@ set "GODOT=C:\tools\godot\4.7.1\Godot_v4.7.1-stable_win64_console.exe"
 cd /d "%~dp0.."
 if not exist export\check mkdir export\check
 if not exist export\web mkdir export\web
+if not exist export\.gdignore type nul > export\.gdignore
 echo === import
 "%GODOT%" --headless --path . --import > export\check\import.log 2>&1
 set "RC=%errorlevel%"
@@ -22,7 +23,7 @@ if not "%RC%"=="0" (echo CHECK FAILED: smoke & exit /b 1)
 findstr /C:"SCRIPT ERROR" /C:"ERROR:" export\check\smoke.log >nul && (echo CHECK FAILED: errors in smoke output & exit /b 1)
 findstr /C:"SMOKE TESTS failures=0" export\check\smoke.log >nul || (echo CHECK FAILED: smoke did not finish with failures=0 & exit /b 1)
 echo === autotest
-"%GODOT%" --headless --path . --quit-after 40000 -- --autotest > export\check\autotest.log 2>&1
+"%GODOT%" --headless --path . --fixed-fps 60 --quit-after 40000 -- --autotest > export\check\autotest.log 2>&1
 set "RC=%errorlevel%"
 type export\check\autotest.log
 if not "%RC%"=="0" (echo CHECK FAILED: autotest & exit /b 1)
