@@ -244,3 +244,33 @@ AUTOTEST SKILLS points=4 shot_spread=0 guard_orbs=1 homing=0 exp_up=1 speed_up=1
 AUTOTEST DONE
 CHECK ALL PASSED
 ```
+
+## 2026-12-20 C2 実行型レビュー（レビュー役の AI）
+
+- 確認した版: `e138920`「C2: remove ads and fix C1 issues」（親 `45d4587`、Junie `gpt-6-luna` 実装と別系統で確認）
+- 環境と前提:
+  - Windows 11 側（Windows PC `C:\work\chroma-beat`、Godot 4.7.1.stable）
+  - Mac 側（`/tmp/c9v/cb/c2r/proj` へ `git archive e138920` で取り出し、Godot 4.6.2.stable + Chrome / Playwright headless、HTTP ローカル配信、横長 1280×720、`locale="ja-JP"`・保存データなし）
+- 差分とコード確認:
+  - `addons/admob/` 全体、`scripts/autoload/ad_manager.gd`（`.uid`）、`scripts/mock_ad_overlay.gd`（`.uid`）、`assets/Gemini_Generated_Image_fvd1elfvd1elfvd1.png`（7,630,149 bytes）、`translations/texts.csv` の `WATCH_AD` が削除済み。`scripts/`・`scenes/`・`project.godot` に `AdManager` / `admob` / `RewardedAd` / `MobileAds` / `WATCH_AD` の残存 0 件。
+  - `project.godot`: `window/stretch/aspect="keep"` へ変更済み。
+  - `scripts/autoload/game_data.gd`: `locale = "en"` を初期値とし、`load_data()` でも空文字なら `"en"` に補う。
+  - `scripts/game_main.gd` / `scripts/ui_overlay.gd`: `Engine.time_scale = 4.0` を削除し、`CONTINUE`（1プレイ1回、`continue_used`）・`SHUFFLE`（レベルアップ毎1回）・`AUTO` が広告なしで動作。
+- 実行したコマンド・操作と結果:
+  1. Windows PC `tools\check.cmd`:
+     - `import` / `smoke`（20項目すべて PASS、`SMOKE TESTS failures=0`、ただし終了時 `WARNING: 8 ObjectDB instances were leaked at exit`）を通過。
+     - `autotest` は `AUTOTEST PROMPTS continue=false ad=false`、`AUTOTEST RESULT score=6300 hp=60 level=5 wave=7 outcome=TIME`、`AUTOTEST DONE` まで完了したが、終了時に `WARNING: 36 ObjectDB instances were leaked at exit` と `ERROR: 1 resources still in use at exit` が出て `CHECK FAILED: errors in autotest output` で停止（rc=1）。単独再実行でも `WARNING: 26 ObjectDB instances were leaked at exit` + `ERROR: 1 resources still in use at exit` を再現。
+  2. Mac Godot 4.6.2 headless:
+     - `--import` rc=0、`smoke.tscn` rc=0（20項目 PASS、`SMOKE TESTS failures=0`）。
+     - `--fixed-fps 60 -- --autotest` 2回実行: `score=6300 hp=60 level=5 wave=7 outcome=TIME`、`AUTOTEST DONE` で決定的に一致。1回目は警告・エラーなし、2回目は Windows PC と同じ `ERROR: 1 resources still in use at exit` が再現。`--verbose` 実行で原因が `res://assets/audio/pixel_drift_armada.mp3`（`BgmManager` 再生中ストリーム）と `SfxManager` の `AudioStreamWAV` / `AudioStreamPlaybackWAV` リークであることを特定。
+  3. Chrome Web 版（Windows PC `export/web` 18:35 書き出し、`index.pck` 35,349,556 bytes、`index.wasm` 39,513,091 bytes）:
+     - `1280×720`・`locale="ja-JP"`・初回起動で `PAGE_ERRORS: 0`、コンソールに `AdMob` / `AdManager` 警告・エラーなし。
+     - スクリーンショットでスプラッシュ→タイトル（`SKILLS` / `V0.1`、720×1280 縦画面が左右黒帯の中央に配置）→イントロ（`Year 2187 A.D.` / `TAP TO SKIP`、初回英語）→ステージ選択（`SELECT STAGE` / `STAGE 1` / `PLAY`）→ゲーム画面（`STAGE 1`、右下にポーズ、左下に `AUTO`）を確認。
+     - `AUTO` ボタンを1クリックして広告なしで緑枠の有効状態になり、自機が自動移動して敵を撃破（`SCORE 100`）することを確認。
+  4. 動かせなかった範囲: ゲームオーバー画面の `CONTINUE` とレベルアップ画面の `SHUFFLE` の Web 画面上での目視クリック確認（Mac/Windows PC の `tests/smoke.gd` 内のシーン実体化クリックテスト `_test_game_actions` でのみ確認。また `QUIT` 実行経路は未実行で、コード読み取りで `BgmManager.stop()` の未定義呼び出し3か所を確認）。
+- 判定: **条件付き合格（C3 の最初で直す）**。ゲーム本体の C2 要件（広告除去・中央寄せ・初回英語・等倍60fpsオートプレイ・Web 動作）はすべて満たしている。`autotest` 終了時の音声リソース残りによる `check.cmd` 間欠失敗と、既存の `BgmManager.stop()` 未定義呼び出し3か所は `.junie/C3.md` の「0. 先に C2 の直し」で必ず直す。
+
+## 2026-12-20 C3 準備（レビュー役の AI）
+
+- `.junie/C3.md` を置いた。C2 レビューの直し2つ（`BgmManager`/`SfxManager` 終了時片付けによる `autotest` リソース残り解消、`BgmManager.stop()` 修正）の後、PC 操作（矢印/WASD・マウス・ゲームパッド、全画面操作、ポーズ中設定の入力分離、操作ヒント、未翻訳文字列の `tr()` 化）を実装する。
+- Windows PC の作業ツリーに残っていた C2 `texts.csv` 由来の `.translation` 更新10件（Godot 4.7.1 `--import` 済み）を準備コミットに含め、C1 由来の古い `export/web/*.import` 3件を掃除して `.idea/` のみ未追跡の状態に整えた。
