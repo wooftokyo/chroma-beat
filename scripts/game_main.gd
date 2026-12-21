@@ -1951,7 +1951,8 @@ func _autotest_finish(outcome: String) -> void:
 	print("AUTOTEST DONE")
 	BgmManager.cleanup()
 	SfxManager.cleanup()
-	for _frame: int in 60:
+	var wait_until: int = Time.get_ticks_msec() + 1000
+	while Time.get_ticks_msec() < wait_until:
 		await get_tree().process_frame
 	get_tree().quit()
 

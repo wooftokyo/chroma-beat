@@ -176,7 +176,7 @@ func _draw() -> void:
 	# AUTO button
 	if not game.game_over and not game.paused_for_levelup and not game.paused_menu:
 		_draw_auto_button()
-		_draw_text(tr("AUTO_KEY_HINT"), 120.0, 1230.0, 1.5, Color(0.45, 0.45, 0.45))
+		_draw_text(tr("AUTO_KEY_HINT"), 220.0, 1230.0, 1.5, Color(0.45, 0.45, 0.45))
 
 	# Pause menu
 	if game.paused_menu:
@@ -486,15 +486,14 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if InputUtil.is_confirm(event):
-			_activate_pause_option()
 			get_viewport().set_input_as_handled()
+			_activate_pause_option()
 			return
-		return
+		if not event is InputEventMouseButton or (event as InputEventMouseButton).button_index != MOUSE_BUTTON_LEFT:
+			return
 	if not game.game_over and not game.paused_for_levelup and not game.stage_cleared:
 		if InputUtil.is_pause(event):
-			game.paused_menu = true
-			_pause_focus_index = 0
-			get_tree().paused = true
+			_open_pause_menu()
 			get_viewport().set_input_as_handled()
 			return
 		if InputUtil.is_toggle_auto(event):
@@ -519,8 +518,7 @@ func _input(event: InputEvent) -> void:
 						game.paused_menu = false
 						get_tree().paused = false
 					else:
-						game.paused_menu = true
-						get_tree().paused = true
+						_open_pause_menu()
 					get_viewport().set_input_as_handled()
 					return
 			# Pause menu buttons
@@ -601,6 +599,12 @@ func _open_settings_from_pause() -> void:
 		_settings_node = null
 	)
 	get_parent().add_child(_settings_node)
+
+func _open_pause_menu() -> void:
+	game.paused_menu = true
+	_pause_focus_index = 0
+	game.player.is_touching = false
+	get_tree().paused = true
 
 func _draw_auto_button() -> void:
 	var ax: float = 10.0

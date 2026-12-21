@@ -442,3 +442,126 @@ CHECK ALL PASSED
 
 - 責任者 の判断で、C4（ブースモード）以降の追加開発はしない。C3b でポーズ画面を直し、検証が通ったら提出の準備（README、CHANGELOG、LICENSE、クレジット、動画の計画、提出文の下書き）へ進む。
 - 公開リポジトリの作成、itch.io への掲載、動画の公開、Devpost への提出は、出す直前に最終形を 責任者 が確認してから行う。
+
+## 2026-12-21 C3b 実装（Junie / gpt-6-luna）
+
+- ポーズ中は左クリックだけを既存のクリック処理へ通し、RESUME / SETTINGS / 右下の一時停止ボタンをマウスで操作できるようにした。右クリックとホイールは処理しない。
+- キーと一時停止ボタンのポーズ開始を `_open_pause_menu()` にまとめ、RESUME を初期選択にし、自機のドラッグ状態を解除する。決定入力は選択処理より先に handled にする。
+- 自動プレイの終了待ちを実時間約1秒にし、AUTO キー案内の x 座標だけを 120 から 220 に変更した。
+- スモークテストにポーズボタン、RESUME、SETTINGS 往復、右クリック/ホイールの無反応、ドラッグ解除を追加した。修正前のテスト実行は未実施。修正後は追加した5項目すべて PASS。
+- 追加依頼全文: 「加えて、scripts/ui_overlay.gd の AUTO_KEY_HINT の表示位置を右へずらし、AUTO ボタン（x 10〜90）の文字と重ならないようにしてください。変えるのは位置だけです。」
+
+### C3b チェック結果
+
+```text
+実行1・実行2（両方同じ結果）:
+SMOKE TEST scene=res://scenes/splash.tscn PASS
+SMOKE TEST scene=res://scenes/intro.tscn PASS
+SMOKE TEST title keyboard focus and skill scrolling PASS
+SMOKE TEST scene=res://scenes/title.tscn PASS
+SMOKE TEST stage select keyboard and stick navigation PASS
+SMOKE TEST scene=res://scenes/stage_select.tscn PASS
+SMOKE TEST hangar keyboard navigation PASS
+SMOKE TEST scene=res://scenes/hangar.tscn PASS
+SMOKE TEST settings keyboard grid navigation PASS
+SMOKE TEST scene=res://scenes/settings.tscn PASS
+SMOKE TEST CONTINUE works once without ads PASS
+SMOKE TEST CONTINUE works with keyboard PASS
+SMOKE TEST AUTO toggles immediately PASS
+SMOKE TEST AUTO keyboard and controller toggles PASS
+SMOKE TEST player keyboard movement, AUTO guard and mouse drag PASS
+SMOKE TEST pause keyboard and controller actions PASS
+SMOKE TEST pause stops active player drag PASS
+SMOKE TEST pause button mouse toggles PASS
+SMOKE TEST pause RESUME mouse click PASS
+SMOKE TEST pause SETTINGS mouse open and return PASS
+SMOKE TEST pause ignores right-click and wheel PASS
+SMOKE TEST pause QUIT stops BGM without error PASS
+SMOKE TEST SHUFFLE works once per level-up PASS
+SMOKE TEST level-up keyboard focus PASS
+SMOKE TEST level-up number-key selection PASS
+SMOKE TEST stage clear and game over keyboard selection PASS
+SMOKE TEST scene=res://scenes/game.tscn PASS
+SMOKE TEST audio=res://assets/audio/new_orbit_startup.mp3 PASS
+SMOKE TEST audio=res://assets/audio/pixel_drift_armada.mp3 PASS
+SMOKE TEST audio=res://assets/audio/final_wave.mp3 PASS
+SMOKE TEST audio managers release playback streams PASS
+SMOKE TEST renderer=Compatibility PASS
+SMOKE TEST AdManager autoload and AdMob add-on removed PASS
+SMOKE TEST AdMob APIs absent from scripts PASS
+SMOKE TEST stretch aspect=keep PASS
+SMOKE TEST fresh locale=en without save access PASS
+SMOKE TEST save_data unchanged PASS
+SMOKE TEST Web preset excludes tests and export PASS
+SMOKE TESTS failures=0
+AUTOTEST PROMPTS continue=false ad=false
+AUTOTEST RESULT score=6300 hp=60 level=5 wave=7 outcome=TIME
+AUTOTEST SKILLS points=4 shot_spread=0 guard_orbs=1 homing=0 exp_up=1 speed_up=1 magnet=0 regen=0 piercing=0 laser=0 bomb=1 shield=0 luck=0 slow=0
+AUTOTEST DONE
+Web export completed without errors
+CHECK ALL PASSED
+```
+
+### C3b タスク全文（`.junie/C3b.md`）
+
+````md
+# Chroma Beat C3b（ポーズ画面のマウス操作の修正）Junie 向け
+
+このプロジェクトは、発売済みの縦画面シューティング Chroma Beat（Godot 4.7.1、GDScript）のハッカソン更新版です。コマンドと守ることは `.junie/guidelines.md` にまとめてあります。今回は小さな修正だけです。
+
+## 始める前の確認
+先に `.junie/guidelines.md` と `WORKLOG.md` の最後の節（C3 実行型レビュー）を読んでください。最新のコミットの件名が「Prepare C3b: pause menu mouse fix (by reviewer AI)」で、`.idea/` と `export/` の外に未コミットの変更が無いことを確かめてください。違う場合は何もせず、そのことだけ報告してください。
+
+## 変えてよいファイル
+`scripts/ui_overlay.gd`、`scripts/game_main.gd`（`_autotest_finish()` の中だけ）、`tests/smoke.gd`、`WORKLOG.md` の4つだけです。ほかの画面、見た目、文字、翻訳、操作の割り当ては変えないでください。
+
+## 1. ポーズメニューがマウスで押せない（`scripts/ui_overlay.gd`）
+**症状:** ポーズ中、RESUME / SETTINGS / QUIT と右下の一時停止ボタンが、マウスのクリックに反応しない。キーボードとゲームパッドでは全部動く。
+
+**原因（確認済み）:** C3 で `_input()` に足した `if game.paused_menu:` のブロックが、最後に必ず `return` している。そのため、同じ関数の下にある `InputEventMouseButton` の処理（一時停止ボタンと、ポーズメニューの3つのボタン）まで届かない。座標のずれではない。
+
+**直し方:**
+1. ポーズ中でも、マウスの**左ボタン**のイベントだけは、下にある今のクリック処理へ進むようにする。それ以外（左以外のボタン、ホイール、マウスの移動、ほかのキー）は、これまでどおりここで `return` する。ホイールや右クリックで QUIT などが動かないようにするためです。
+2. ボタンの位置と大きさ、クリックした時の動き、効果音は変えない。
+3. ポーズを開く処理は、キー（Esc / P / Start）と右下の一時停止ボタンの2か所にある。1つの関数（例: `_open_pause_menu()`）にまとめ、どちらで開いても最初の選択が RESUME（`_pause_focus_index = 0`）になるようにする。
+4. 決定キーの処理では、`get_viewport().set_input_as_handled()` を `_activate_pause_option()` より**先に**呼ぶ。今の順番だと、QUIT で画面が切り替わった後に呼ばれ、Web のコンソールに `ERROR: Condition "!is_inside_tree()" is true.` が出る。
+
+## 2. ドラッグ中に Esc でポーズすると、再開後に自機がマウスを追い続ける（`scripts/ui_overlay.gd`）
+**症状:** マウスで自機をドラッグしながら Esc を押し、ポーズ中にボタンを離して、Esc か Enter で再開すると、ボタンを押していないのに自機がマウスについてくる。
+
+**原因（確認済み）:** 自機はポーズ中に止まっているので、ボタンを離すイベントを受け取れず、`player.is_touching` が `true` のまま残る。
+
+**直し方:** 1-3 のポーズを開く関数の中で `game.player.is_touching = false` にする。`scripts/player.gd` は変えない。
+
+## 3. 自動プレイの終了時に出る `ERROR: 1 resources still in use at exit`（`scripts/game_main.gd`）
+**症状:** Windows PC で `--autotest` を繰り返すと、`AUTOTEST DONE` の後にこのエラーが出て、`tools\check.cmd` が `CHECK FAILED: errors in autotest output` で止まる（C3 の `f882f84` で5回中5回）。
+
+**原因（確認済み）:** `_autotest_finish()` は、音声を片付けた後に60フレーム待って終了する。しかし `--fixed-fps 60` の早回しでは60フレームが一瞬で過ぎ、実時間で動く音声の処理が片付けに間に合わない。
+
+**直し方:** フレームの数ではなく、実時間で約1秒待ってから `quit()` する。例:
+
+```gdscript
+var wait_until: int = Time.get_ticks_msec() + 1000
+while Time.get_ticks_msec() < wait_until:
+	await get_tree().process_frame
+get_tree().quit()
+```
+
+`print` の行と、片付けの呼び出し（`BgmManager.cleanup()`、`SfxManager.cleanup()`）はそのまま残してください。
+
+## 4. テスト（`tests/smoke.gd`）
+今ある確認は消さず、弱めないでください。`_test_game_actions()` のポーズの確認の後に、次を足します。どれも `ui.call("_input", ...)` で、本物と同じ入口から入力を渡します。
+- 右下の一時停止ボタン（675, 1240）のクリックでポーズが開き、選択が RESUME になる。もう一度クリックすると閉じる。
+- ポーズ中に RESUME（360, 605）をクリックすると閉じて、`get_tree().paused` が `false` になる。
+- ポーズ中に SETTINGS（360, 675）をクリックすると、設定画面が開く（`_settings_node` が有効）。設定画面を閉じるとポーズメニューに戻り、その後 RESUME のクリックで再開できる。
+- ポーズ中に、RESUME / SETTINGS / QUIT の上で右クリックとホイールを送っても、何も起きない（ポーズのまま、設定画面も開かない）。
+- `player.is_touching` を `true` にしてから Esc でポーズすると、`false` になる。
+- QUIT のクリックは、シーンが切り替わってテストが止まるので入れない（レビュー役の AI が Web 版で確かめる）。
+
+テストの後は、ポーズを解除し、変えた値を元に戻してください。
+
+## 5. チェックと記録
+1. `tools\check.cmd` を**2回続けて**実行し、2回とも `CHECK ALL PASSED` になることを確かめる。`AUTOTEST RESULT` が `score=6300 hp=60 level=5 wave=7 outcome=TIME` のままなら、ゲームの動きは変わっていません。違う値になったら、直さずに報告してください。
+2. `WORKLOG.md` に、変えた所、このタスクの全文、2回分のチェック結果の要点を書く。
+3. ローカルに1回コミットする。件名は `C3b: ...` で始め、末尾に `.junie/guidelines.md` の `Agent: Junie ...` の行を入れる。push はしない。
+````

@@ -216,6 +216,48 @@ func _test_game_actions(game: Node2D) -> void:
 	ui.call("_input", _joy_button(JOY_BUTTON_B))
 	var pause_closed: bool = game.get("paused_menu") == false and not get_tree().paused
 	_report("pause keyboard and controller actions", pause_opened and pause_focus_moved and pause_closed)
+	player.is_touching = true
+	ui.call("_input", _key_press(KEY_ESCAPE))
+	var drag_released_on_pause: bool = game.get("paused_menu") == true and player.is_touching == false
+	ui.call("_input", _key_press(KEY_ESCAPE))
+	_report("pause stops active player drag", drag_released_on_pause)
+
+	ui.call("_input", _mouse_press(Vector2(675.0, 1240.0)))
+	var pause_button_opened: bool = game.get("paused_menu") == true and ui.get("_pause_focus_index") == 0
+	ui.call("_input", _mouse_press(Vector2(675.0, 1240.0)))
+	var pause_button_closed: bool = game.get("paused_menu") == false and not get_tree().paused
+	_report("pause button mouse toggles", pause_button_opened and pause_button_closed)
+	if game.get("paused_menu"):
+		ui.call("_input", _key_press(KEY_ESCAPE))
+	ui.call("_input", _key_press(KEY_ESCAPE))
+	ui.call("_input", _mouse_press(Vector2(360.0, 605.0)))
+	var mouse_resume_works: bool = game.get("paused_menu") == false and not get_tree().paused
+	_report("pause RESUME mouse click", mouse_resume_works)
+
+	ui.call("_input", _key_press(KEY_ESCAPE))
+	ui.call("_input", _mouse_press(Vector2(360.0, 675.0)))
+	var settings_opened_from_pause: bool = is_instance_valid(ui.get("_settings_node")) and game.get("paused_menu") == true
+	var settings_node: Node2D = ui.get("_settings_node") as Node2D
+	if is_instance_valid(settings_node):
+		var original_autotest: bool = GameData.autotest
+		GameData.autotest = true
+		settings_node.call("_input", _key_press(KEY_ESCAPE))
+		GameData.autotest = original_autotest
+		await get_tree().process_frame
+	var settings_closed_to_pause: bool = not is_instance_valid(ui.get("_settings_node")) and game.get("paused_menu") == true and get_tree().paused
+	ui.call("_input", _mouse_press(Vector2(360.0, 605.0)))
+	var resumed_after_settings: bool = game.get("paused_menu") == false and not get_tree().paused
+	_report("pause SETTINGS mouse open and return", settings_opened_from_pause and settings_closed_to_pause and resumed_after_settings)
+
+	ui.call("_input", _key_press(KEY_ESCAPE))
+	var other_pause_clicks_ignored: bool = true
+	for option_y: float in [605.0, 675.0, 745.0]:
+		for button_index: int in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			ui.call("_input", _mouse_press(Vector2(360.0, option_y), button_index))
+			other_pause_clicks_ignored = other_pause_clicks_ignored and game.get("paused_menu") == true and not is_instance_valid(ui.get("_settings_node"))
+	ui.call("_input", _mouse_press(Vector2(360.0, 605.0)))
+	var ignored_clicks_resumed: bool = game.get("paused_menu") == false and not get_tree().paused
+	_report("pause ignores right-click and wheel", other_pause_clicks_ignored and ignored_clicks_resumed)
 	BgmManager.play_stage_bgm()
 	ui.call("_stop_bgm_before_quit")
 	_report("pause QUIT stops BGM without error", not BgmManager._player.playing)
@@ -262,9 +304,9 @@ func _test_game_actions(game: Node2D) -> void:
 	game.set("game_over", false)
 	_report("stage clear and game over keyboard selection", stage_clear_focus_moved and stage_clear_focus_returned and game_over_focus_moved)
 
-func _mouse_press(position: Vector2) -> InputEventMouseButton:
+func _mouse_press(position: Vector2, button_index: int = MOUSE_BUTTON_LEFT) -> InputEventMouseButton:
 	var event: InputEventMouseButton = InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_LEFT
+	event.button_index = button_index
 	event.pressed = true
 	event.position = position
 	return event
