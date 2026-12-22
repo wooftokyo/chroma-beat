@@ -1,5 +1,24 @@
 # 作業ログ（Chroma Beat ハッカソン更新版）
 
+> **English summary.** This is the work log for the hackathon update of Chroma Beat, written in Japanese as the work happened. Each step was one task file in `.junie/` (C1, C2, C3, C3b, C7). A reviewer AI wrote the task and committed it ("Prepare ..."), Junie in JetBrains Rider implemented it, ran `tools\check.cmd` and committed ("C1: ..." and so on), and the reviewer AI then ran that commit, including the Web build in Chrome and Brave, and recorded the result here ("実行型レビュー" = execution review). An operator AI started each Junie session in Rider, and a human lead set the scope, played the builds and made the decisions. The story in English is in [AI_SHOWCASE.md](AI_SHOWCASE.md).
+>
+> Names of people, machines and an unrelated folder path were replaced for publication: 責任者 = the human lead, 操作役の AI = the operator AI, レビュー役の AI = the reviewer AI, Windows PC = the Windows machine that ran Godot and Rider. Hashes quoted below are from the private working repository. They map to this repository as follows:
+>
+> | Working repository | This repository |
+> |---|---|
+> | `3dd8563` | `3dd8563` |
+> | `c380f20` | `98a7831` |
+> | `0bd969e` | `ff63e88` |
+> | `45d4587` | `1f219f3` |
+> | `e138920` | `58450bc` |
+> | `0eb079b` | `daf1349` |
+> | `f882f84` | `d6ef231` |
+> | `311011f` | `82e7de0` |
+> | `edcc23f` | `5248f53` |
+> | `09926f7` | `0501641` |
+> | `0f9aa9f` | `e1d6143` |
+> | `622f685` | `e6b5e00` |
+
 Cloud9 x JetBrains: Sky's The Limit Hackathon 2026（Category 3、Event Mini Game）に向けて、発売済みの Chroma Beat を大きく更新する作業の記録。
 
 ## 2026-12-20 発売版の取り込み（レビュー役の AI）

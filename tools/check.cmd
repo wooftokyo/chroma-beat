@@ -4,7 +4,8 @@ rem A step fails on a non-zero exit code, on any "SCRIPT ERROR" / "ERROR:" line 
 rem or when its required last line is missing. --quit-after stops Godot if a script error
 rem keeps the tests or the autoplay from quitting (smoke tests and autoplay).
 setlocal
-set "GODOT=C:\tools\godot\4.7.1\Godot_v4.7.1-stable_win64_console.exe"
+rem Set GODOT to your Godot 4.7.1 console executable, or edit this default path.
+if not defined GODOT set "GODOT=C:\tools\godot\4.7.1\Godot_v4.7.1-stable_win64_console.exe"
 cd /d "%~dp0.."
 if not exist export\check mkdir export\check
 if not exist export\web mkdir export\web

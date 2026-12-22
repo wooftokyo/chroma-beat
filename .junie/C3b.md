@@ -1,5 +1,7 @@
 # Chroma Beat C3b（ポーズ画面のマウス操作の修正）Junie 向け
 
+> English summary (added for publication; the task text below is what Junie received, in Japanese): Task C3b for Junie: make the pause menu work with the mouse again, stop the ship from following the mouse after pausing mid-drag, and make the automatic run wait in real time before quitting so the check is stable.
+
 このプロジェクトは、発売済みの縦画面シューティング Chroma Beat（Godot 4.7.1、GDScript）のハッカソン更新版です。コマンドと守ることは `.junie/guidelines.md` にまとめてあります。今回は小さな修正だけです。
 
 ## 始める前の確認
