@@ -1,6 +1,6 @@
 # Changelog
 
-## Web edition — 【release date】
+## Web edition (code complete on 2026-12-22)
 
 Changes since the released phone version (tag `baseline-store`).
 

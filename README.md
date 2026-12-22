@@ -4,11 +4,11 @@ A vertical neon shooter that runs in a browser. Play with a keyboard, a mouse or
 
 Entry for the Cloud9 x JetBrains: Sky's The Limit Hackathon 2026, Category 3 (Event Mini Game).
 
-- Play: 【itch.io URL】
-- Video: 【YouTube URL】
 - How we built it with Rider and Junie: [AI_SHOWCASE.md](AI_SHOWCASE.md)
 
-【Screenshot: before (phone version) and after (browser, wide screen)】
+| Before: the phone version (store screenshot) | After: the Web edition in a desktop browser |
+|---|---|
+| <img src="docs/phone-version.png" alt="Chroma Beat on a phone" height="360"> | <img src="docs/web-edition.png" alt="Chroma Beat in a desktop browser" height="360"> |
 
 ## What changed during the hackathon
 
@@ -27,7 +27,7 @@ To see the changes yourself:
 git diff --stat baseline-store HEAD
 ```
 
-At the C7 commit (`e1d6143`, the last code change), `scripts/` shows 22 files changed, 893 insertions and 329 deletions. The full list is in [CHANGELOG.md](CHANGELOG.md).
+At the C7 commit (`939b4cb`, the last code change), `scripts/` shows 22 files changed, 893 insertions and 329 deletions. The full list is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Controls
 
@@ -78,7 +78,7 @@ The Web export needs the Godot 4.7.1 export templates and an existing `export/we
 - Music: rights held by woof inc. The three tracks (New Orbit Startup, Pixel Drift Armada, Final Wave – Space Invader Boss) were made with Suno on a paid plan, not composed or recorded by hand
 - Font: Noto Sans CJK SC, © 2014–2021 Adobe, SIL Open Font License 1.1
 - Engine: Godot Engine, MIT License
-- Images (logo, splash, icon): from the released game by woof inc. 【how they were made: confirm before publishing】
+- Images (logos, splash, icon): made in-house by woof inc. for the released game, without generative AI
 
 ## License
 

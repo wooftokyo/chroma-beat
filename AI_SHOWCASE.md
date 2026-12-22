@@ -5,9 +5,9 @@
 | Role | Who | What they did |
 |---|---|---|
 | Implementer | Junie in JetBrains Rider 2026.3.1 (model shown as gpt-6-luna) | Wrote the hackathon game code and tests, ran the checks, committed |
-| Reviewer | A separate AI from a different model family | Wrote the task files, read each diff, ran the build and reported what failed |
-| Operator | 【How to describe it】 | Started each Junie session in Rider and approved its commands |
-| Human lead | 【name or role】 | Chose the project and scope, played the build, decided what to fix |
+| Reviewer | AIs from model families other than Junie's | Wrote the task files, read each diff, ran the build and reported what failed |
+| Operator | An AI agent working for the human lead | Started each Junie session in Rider and approved its commands |
+| Human lead | A developer at woof inc. | Chose the project and scope, played the build, decided what to fix |
 
 ## The loop
 
@@ -20,15 +20,15 @@
 
 | When | Commit | What |
 |---|---|---|
-| 12-20 10:22 | `3dd8563` | Released phone version imported, tagged `baseline-store` |
-| 12-20 11:17 | `ff63e88` (Junie) | C1: Godot 4.7.1, Web export, MP3 music, smoke tests, automatic run |
-| 12-20 18:40 | `58450bc` (Junie) | C2: ads and the ad SDK removed, centered screen, English first |
-| 12-20 23:14 | `d6ef231` (Junie) | C3: keyboard, mouse and gamepad on every screen |
+| 12-20 10:22 | `435a320` | Released phone version imported, tagged `baseline-store` |
+| 12-20 11:17 | `76081c7` (Junie) | C1: Godot 4.7.1, Web export, MP3 music, smoke tests, automatic run |
+| 12-20 18:40 | `8df0b44` (Junie) | C2: ads and the ad SDK removed, centered screen, English first |
+| 12-20 23:14 | `7787099` (Junie) | C3: keyboard, mouse and gamepad on every screen |
 | 12-21 01:00 | | A person plays the C3 build and finds the pause menu bug |
-| 12-21 19:34 | `5248f53` (Junie) | C3b: pause menu fix, drag fix, stable check |
-| 12-22 15:29 | `e1d6143` (Junie) | C7: credits screen |
+| 12-21 19:34 | `8aa11ef` (Junie) | C3b: pause menu fix, drag fix, stable check |
+| 12-22 15:29 | `939b4cb` (Junie) | C7: credits screen |
 
-Commit hashes in this file are from this public repository. `WORKLOG.md` and the task files quote the hashes of the private working repository; the table in the English summary at the top of `WORKLOG.md` maps one to the other. The public history has the same commits, dates and `Agent:` lines. Only the names of people, machines and an unrelated folder path were replaced.
+Commit hashes in this file are from this public repository. `WORKLOG.md` and the task files quote the hashes of the private working repository; the table in the English summary at the top of `WORKLOG.md` maps one to the other. The public history has the same commits, dates and `Agent:` lines. Only the names of people, machines and an unrelated folder path were replaced, and the reviewer AIs' model names were left out. An unused image made with Gemini, which sat in the phone version's project and was deleted in C2, was also removed from this history.
 
 ## What the loop caught
 
@@ -48,11 +48,10 @@ Commit hashes in this file are from this public repository. `WORKLOG.md` and the
 ## Time and cost
 
 - From the import to the C3 commit: about 13 hours on 2026-12-20, including waiting for approvals.
-- Human hours and AI cost: 【not measured】
+- Human hours and AI cost: not measured
 
 ## Evidence in this repository
 
 - `.junie/`: the guidelines and every task file
 - `WORKLOG.md`: tasks, reports and test results (Japanese)
 - `git log`: the `Agent:` line on each Junie commit
-- 【Rider recordings, if we publish any】
