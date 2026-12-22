@@ -667,3 +667,18 @@ JetBrains Rider and Junie
 
 - 1回目: `SMOKE TESTS failures=0`、`AUTOTEST PROMPTS continue=false ad=false`、`AUTOTEST RESULT score=6300 hp=60 level=5 wave=7 outcome=TIME`、`AUTOTEST SKILLS points=4 shot_spread=0 guard_orbs=1 homing=0 exp_up=1 speed_up=1 magnet=0 regen=0 piercing=0 laser=0 bomb=1 shield=0 luck=0 slow=0`、`AUTOTEST DONE`、Web 書き出し成功、`CHECK ALL PASSED`。
 - 2回目: `SMOKE TESTS failures=0`、`AUTOTEST PROMPTS continue=false ad=false`、`AUTOTEST RESULT score=6300 hp=60 level=5 wave=7 outcome=TIME`、`AUTOTEST SKILLS points=4 shot_spread=0 guard_orbs=1 homing=0 exp_up=1 speed_up=1 magnet=0 regen=0 piercing=0 laser=0 bomb=1 shield=0 luck=0 slow=0`、`AUTOTEST DONE`、Web 書き出し成功、`CHECK ALL PASSED`。
+
+## 2026-12-22 C7 実行型レビュー（レビュー役の AI）
+
+- 確認した版: `0f9aa9f`「C7: Add credits screen」（親 `09926f7`。実装は Junie `gpt-6-luna`、レビューは別系統のモデル）。変更は指定のファイルだけ。
+- 結果: **合格**。
+- 環境と前提:
+  - Windows PC（Godot 4.7.1.stable）: `git archive 0f9aa9f` で取り出した使い捨てのフォルダ（確認後に削除）。このリポジトリの作業フォルダでは実行していない。
+  - Mac（Chrome と Brave、Playwright headless、ローカル配信、保存データなし）: Windows PC の `export/web`（2026-12-22 15:27 書き出し）。使い捨てのフォルダで書き出し直した版と、スクリプトは全部一致した。
+- 確かめたことと結果:
+  1. クレジット画面（マウス、キー、パッドで開閉、開いている間の入力、SKILLS・設定・開始の動き）: Chrome 1920×1080 と Brave 1920×969 の両方で32項目すべて期待どおり。開いている間に BACK 以外をクリックしても、ゲームは始まらない。
+  2. 表示: 文は指示どおりで、720×1280 に収まる。`V0.1` は消えた。1280×720 の横長の画面と、タッチ操作の模擬（450×800）でも開閉できる。
+  3. ほかの画面（48項目の手順、AUTO が早く倒れたため45項目）とポーズメニュー（32項目）: すべて期待どおり。
+  4. Windows PC で `smoke` と `--autotest` を10回ずつ: `smoke` は10回とも41項目 PASS、`failures=0`。`--autotest` は10回とも `score=6300 hp=60 level=5 wave=7 outcome=TIME`、エラー0件。`tools\check.cmd` を2回続けて実行し、2回とも `CHECK ALL PASSED`。
+- 気づいたこと（直していない）: タイトルのボタンは右クリックでも反応する（SKILLS と開始は発売版から同じ作りで、CREDITS もそれに合わせた形）。画面の切り替えで Web のコンソールに `ERROR: Condition "!is_inside_tree()" is true.` が出る件は C3 から変わらず（遊びには影響しない）。
+- 確かめていない範囲: 実物のゲームパッドとスマートフォン。
