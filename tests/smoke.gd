@@ -34,6 +34,7 @@ func _run_tests() -> void:
 			await get_tree().process_frame
 		if scene_path == "res://scenes/title.tscn":
 			_test_title_navigation(instance as Node2D)
+			_test_title_credits(instance as Node2D)
 		elif scene_path == "res://scenes/stage_select.tscn":
 			_test_stage_select_navigation(instance as Node2D)
 		elif scene_path == "res://scenes/hangar.tscn":
@@ -86,6 +87,41 @@ func _test_title_navigation(title: Node2D) -> void:
 	var skills_scroll_with_keyboard: bool = title.get("skill_scroll") > 100.0
 	title.set("show_skills", false)
 	_report("title keyboard focus and skill scrolling", down_moved_focus and tab_moved_focus and skills_scroll_with_keyboard)
+
+func _test_title_credits(title: Node2D) -> void:
+	var original_show_skills: bool = title.get("show_skills")
+	var original_show_credits: bool = title.get("show_credits")
+	var original_focus_index: int = title.get("focus_index")
+	var original_skill_scroll: float = title.get("skill_scroll")
+	title.set("show_skills", false)
+	title.set("show_credits", false)
+	title.set("focus_index", 0)
+	var options: Array[String] = title.call("_get_menu_options")
+	var menu_order_correct: bool = options.size() >= 4 and options[0] == "start" and options[1] == "skills" \
+		and options[2] == "credits" and options[3] == "settings"
+	title.call("_unhandled_input", _key_press(KEY_DOWN))
+	title.call("_unhandled_input", _key_press(KEY_DOWN))
+	var credits_focused: bool = title.get("focus_index") == 2 and options[title.get("focus_index")] == "credits"
+	title.call("_unhandled_input", _key_press(KEY_ENTER))
+	var keyboard_opened: bool = title.get("show_credits") == true
+	var focus_while_open: int = title.get("focus_index")
+	title.call("_unhandled_input", _key_press(KEY_DOWN))
+	title.call("_unhandled_input", _joy_button(JOY_BUTTON_DPAD_DOWN))
+	var credits_locked_focus: bool = title.get("focus_index") == focus_while_open
+	title.call("_unhandled_input", _key_press(KEY_ESCAPE))
+	var keyboard_closed: bool = title.get("show_credits") == false
+	_report("title credits keyboard navigation and close", menu_order_correct and credits_focused and keyboard_opened and keyboard_closed)
+	_report("title credits blocks navigation while open", credits_locked_focus)
+
+	title.call("_unhandled_input", _mouse_press(Vector2(360.0, 1215.0)))
+	var mouse_opened: bool = title.get("show_credits") == true
+	title.call("_unhandled_input", _mouse_press(Vector2(80.0, 42.0)))
+	var mouse_closed: bool = title.get("show_credits") == false
+	_report("title credits mouse open and BACK close", mouse_opened and mouse_closed)
+	title.set("show_skills", original_show_skills)
+	title.set("show_credits", original_show_credits)
+	title.set("focus_index", original_focus_index)
+	title.set("skill_scroll", original_skill_scroll)
 
 func _test_stage_select_navigation(stage_select: Node2D) -> void:
 	stage_select.set("focus_index", 2)

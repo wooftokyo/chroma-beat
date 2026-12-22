@@ -5,6 +5,7 @@ var blink_timer: float = 0.0
 var grid_scroll: float = 0.0
 var show_text: bool = true
 var show_skills: bool = false
+var show_credits: bool = false
 var skill_scroll: float = 0.0
 var emblem_tapped: bool = false
 var emblem_effect_timer: float = 0.0
@@ -236,6 +237,19 @@ func _load_logo() -> void:
 		logo_glow_texture = glow_tex
 
 func _unhandled_input(event: InputEvent) -> void:
+	if show_credits:
+		if InputUtil.is_back(event) or InputUtil.is_confirm(event):
+			SfxManager.play_back()
+			show_credits = false
+		elif event is InputEventMouseButton:
+			var credits_click: InputEventMouseButton = event as InputEventMouseButton
+			if credits_click.pressed and credits_click.button_index == MOUSE_BUTTON_LEFT \
+				and credits_click.position.x >= 20 and credits_click.position.x <= 140 \
+				and credits_click.position.y >= 20 and credits_click.position.y <= 70:
+				SfxManager.play_back()
+				show_credits = false
+		get_viewport().set_input_as_handled()
+		return
 	if show_skills:
 		if InputUtil.is_back(event) or InputUtil.is_confirm(event):
 			SfxManager.play_back()
@@ -296,6 +310,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				show_skills = true
 				skill_scroll = 0.0
 				return
+			# CREDITSボタン
+			if mb.position.x >= 290 and mb.position.x <= 430 and mb.position.y >= 1190 and mb.position.y <= 1240:
+				SfxManager.play_button()
+				show_credits = true
+				return
 			# Emblem tap (all clear → unlock CHROMA VOID)
 			if GameData.is_all_stages_cleared() and not GameData.chroma_void_unlocked and not emblem_tapped:
 				var dx: float = mb.position.x - DrawUtil.vw / 2.0
@@ -325,7 +344,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			skill_scroll = clampf(skill_scroll, 0.0, 800.0)
 
 func _get_menu_options() -> Array[String]:
-	var options: Array[String] = ["start", "skills", "settings"]
+	var options: Array[String] = ["start", "skills", "credits", "settings"]
 	if GameData.is_all_stages_cleared() and not GameData.chroma_void_unlocked:
 		options.append("emblem")
 	if GameData.chroma_void_cleared:
@@ -348,6 +367,9 @@ func _activate_menu_option() -> void:
 			SfxManager.play_button()
 			show_skills = true
 			skill_scroll = 0.0
+		"credits":
+			SfxManager.play_button()
+			show_credits = true
 		"settings":
 			SfxManager.play_button()
 			get_tree().change_scene_to_file("res://scenes/settings.tscn")

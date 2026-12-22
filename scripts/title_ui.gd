@@ -15,6 +15,10 @@ func _draw() -> void:
 	if title == null:
 		return
 
+	if title.show_credits:
+		_draw_credits_screen()
+		return
+
 	if title.show_skills:
 		_draw_skill_guide()
 		return
@@ -83,6 +87,16 @@ func _draw() -> void:
 	if _is_focused("skills"):
 		_draw_focus_border(Rect2(20, 1190, 140, 50))
 
+	# CREDITS button
+	draw_rect(Rect2(290, 1190, 140, 50), Color(0.08, 0.08, 0.12))
+	draw_rect(Rect2(290, 1190, 140, 2), Color(0.4, 0.4, 0.8))
+	draw_rect(Rect2(290, 1238, 140, 2), Color(0.4, 0.4, 0.8))
+	draw_rect(Rect2(290, 1190, 2, 50), Color(0.4, 0.4, 0.8))
+	draw_rect(Rect2(428, 1190, 2, 50), Color(0.4, 0.4, 0.8))
+	_draw_text(tr("CREDITS"), 360.0, 1203.0, 3.0, Color(0.7, 0.7, 1.0))
+	if _is_focused("credits"):
+		_draw_focus_border(Rect2(290, 1190, 140, 50))
+
 	# Gear icon
 	_draw_gear(Vector2(660, 1210), 20.0, Color(0.5, 0.5, 0.5))
 	if _is_focused("settings"):
@@ -94,8 +108,36 @@ func _draw() -> void:
 	if _is_focused("emblem"):
 		_draw_focus_border(Rect2(310, 770, 100, 100))
 
-	# Version
-	_draw_text("V0.1", 360.0, 1200, 2.0, Color(0.25, 0.25, 0.25))
+
+func _draw_credits_screen() -> void:
+	draw_rect(Rect2(0, 0, DrawUtil.vw, DrawUtil.vh), Color(0.02, 0.02, 0.05))
+
+	# BACK button
+	draw_rect(Rect2(20, 20, 120, 45), Color(0.1, 0.1, 0.15))
+	draw_rect(Rect2(20, 20, 120, 2), Color(0.5, 0.5, 1.0))
+	draw_rect(Rect2(20, 63, 120, 2), Color(0.5, 0.5, 1.0))
+	draw_rect(Rect2(20, 20, 2, 45), Color(0.5, 0.5, 1.0))
+	draw_rect(Rect2(138, 20, 2, 45), Color(0.5, 0.5, 1.0))
+	_draw_text(tr("BACK"), 80.0, 32.0, 2.5, Color(0.7, 0.7, 1.0))
+
+	_draw_text("CHROMA BEAT", 360.0, 140.0, 5.0, Color.WHITE)
+	_draw_text("WEB EDITION 1.0", 360.0, 215.0, 2.0, Color(0.6, 0.6, 0.6))
+
+	_draw_text(tr("MUSIC"), 360.0, 290.0, 3.5, Color(0.7, 0.7, 1.0))
+	_draw_text("Made with Suno", 360.0, 335.0, 2.0, Color(0.6, 0.6, 0.6))
+	_draw_text("Rights held by woof inc.", 360.0, 370.0, 2.0, Color(0.6, 0.6, 0.6))
+
+	_draw_text(tr("FONT"), 360.0, 435.0, 3.5, Color(0.3, 0.7, 1.0))
+	_draw_text("Noto Sans CJK SC  (c) 2014-2021 Adobe", 360.0, 480.0, 2.0, Color(0.6, 0.6, 0.6))
+	_draw_text("SIL Open Font License 1.1", 360.0, 515.0, 2.0, Color(0.6, 0.6, 0.6))
+
+	_draw_text(tr("ENGINE"), 360.0, 580.0, 3.5, Color(0.0, 0.9, 0.4))
+	_draw_text("Godot Engine  (MIT License)", 360.0, 625.0, 2.0, Color(0.6, 0.6, 0.6))
+
+	_draw_text(tr("BUILT_WITH"), 360.0, 690.0, 3.5, Color(1.0, 0.6, 0.1))
+	_draw_text("JetBrains Rider and Junie", 360.0, 735.0, 2.0, Color(0.6, 0.6, 0.6))
+
+	_draw_text("(c) 2026 woof inc.", 360.0, 810.0, 2.0, Color(0.6, 0.6, 0.6))
 
 func _draw_skill_guide() -> void:
 	draw_rect(Rect2(0, 0, DrawUtil.vw, DrawUtil.vh), Color(0.02, 0.02, 0.05))
