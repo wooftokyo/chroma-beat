@@ -4,6 +4,7 @@ A vertical neon shooter that runs in a browser. Play with a keyboard, a mouse or
 
 Entry for the Cloud9 x JetBrains: Sky's The Limit Hackathon 2026, Category 3 (Event Mini Game).
 
+- Play in your browser: https://wooftokyo.itch.io/chroma-beat
 - How we built it with Rider and Junie: [AI_SHOWCASE.md](AI_SHOWCASE.md)
 
 | Before: the phone version (store screenshot) | After: the Web edition in a desktop browser |
